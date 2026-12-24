@@ -36,6 +36,7 @@ test("getSourceOffset maps line and column back to a source offset", () => {
   const source = '{\n  "name": }';
   assert.equal(getSourceOffset(source, 2, 11), 12);
   assert.equal(getSourceOffset(source, 1, 2), 1);
+  assert.equal(getSourceOffset(source, 1, 99), 1);
   assert.equal(getSourceOffset(source, 99, 3), source.length);
 });
 
@@ -48,4 +49,34 @@ test("parseJson reports Firefox-style line and column errors", () => {
   assert.equal(result.error.line, 2);
   assert.ok(result.error.column > 0);
   assert.ok(result.error.offset >= 0);
+});
+
+test("parseJson locates a trailing comma on its source line", () => {
+  const source = '{\n  "items": [1,],\n}';
+  const result = parseJson(source);
+  const errorOffset = source.indexOf("]");
+
+  assert.ok(result.error);
+  assert.equal(result.error.line, 2);
+  assert.equal(result.error.offset, errorOffset);
+  assert.equal(result.error.column, errorOffset - source.lastIndexOf("\n", errorOffset));
+});
+
+test("parseJson locates a trailing comma in an object", () => {
+  const source = '{"enabled": true,}';
+  const result = parseJson(source);
+
+  assert.ok(result.error);
+  assert.equal(result.error.offset, source.length - 1);
+  assert.equal(result.error.line, 1);
+});
+
+test("parseJson locates an unterminated quote at end of input", () => {
+  const source = '{\n  "name": "unfinished';
+  const result = parseJson(source);
+
+  assert.ok(result.error);
+  assert.equal(result.error.offset, source.length);
+  assert.equal(result.error.line, 2);
+  assert.equal(result.error.column, source.length - source.lastIndexOf("\n"));
 });

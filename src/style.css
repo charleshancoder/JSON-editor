@@ -308,10 +308,60 @@ h1 {
   opacity: 0.45;
 }
 
+.source-editor {
+  position: relative;
+  min-height: 410px;
+}
+
+.source-gutter {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 43px;
+  overflow: hidden;
+  border-right: 1px solid var(--soft-rule);
+  color: #77776e;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.75;
+  text-align: right;
+  user-select: none;
+  pointer-events: none;
+}
+
+.source-gutter-lines {
+  will-change: transform;
+}
+
+.source-gutter-line {
+  display: flex;
+  height: 1.75em;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 7px;
+  white-space: nowrap;
+}
+
+.gutter-marker {
+  width: 12px;
+  margin-right: 4px;
+  color: var(--accent);
+  font-weight: 700;
+  text-align: center;
+}
+
+.source-gutter-error {
+  background: var(--accent-wash);
+  color: #8a2e22;
+}
+
 .source-input {
   display: block;
   width: 100%;
   min-height: 410px;
+  padding: 0 0 0 51px;
   resize: vertical;
   border: 0;
   border-radius: 0;
@@ -321,6 +371,7 @@ h1 {
   font-size: 13px;
   line-height: 1.75;
   tab-size: 2;
+  white-space: pre;
 }
 
 .source-input:focus-visible {
@@ -636,6 +687,10 @@ h1 {
   }
 
   .source-input {
+    min-height: 280px;
+  }
+
+  .source-editor {
     min-height: 280px;
   }
 

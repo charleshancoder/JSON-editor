@@ -35,6 +35,7 @@ export default function App() {
     version: 0,
   });
   const sourceInputRef = useRef(null);
+  const gutterLinesRef = useRef(null);
   const fileInputRef = useRef(null);
   const parsed = useMemo(() => parseJson(source), [source]);
   const searchMatches = useMemo(
@@ -119,6 +120,12 @@ export default function App() {
     sourceInputRef.current?.setSelectionRange(offset, offset);
   }
 
+  function syncGutterScroll(event) {
+    if (gutterLinesRef.current) {
+      gutterLinesRef.current.style.transform = `translateY(-${event.currentTarget.scrollTop}px)`;
+    }
+  }
+
   function requestTreeExpansion(type) {
     if (type === "collapse") {
       setSearchQuery("");
@@ -168,7 +175,9 @@ export default function App() {
               aria-live="polite"
             >
               <span className="status-mark" aria-hidden="true" />
-              {parsed.error ? "Needs attention" : "Valid JSON"}
+              {parsed.error
+                ? `Error · ${parsed.error.line}:${parsed.error.column}`
+                : "Valid JSON"}
             </div>
           </div>
         </div>
@@ -256,18 +265,40 @@ export default function App() {
             <label className="visually-hidden" htmlFor="json-source">
               JSON source editor
             </label>
-            <textarea
-              ref={sourceInputRef}
-              id="json-source"
-              className="source-input"
-              value={source}
-              onChange={(event) => setSource(event.target.value)}
-              spellCheck="false"
-              autoCapitalize="off"
-              autoCorrect="off"
-              aria-invalid={Boolean(parsed.error)}
-              aria-describedby={parsed.error ? "parse-error" : "source-help"}
-            />
+            <div className="source-editor">
+              <div className="source-gutter" aria-hidden="true">
+                <div ref={gutterLinesRef} className="source-gutter-lines">
+                  {Array.from({ length: lineCount }, (_, index) => {
+                    const lineNumber = index + 1;
+                    const isErrorLine = parsed.error?.line === lineNumber;
+
+                    return (
+                      <div
+                        key={lineNumber}
+                        className={`source-gutter-line${isErrorLine ? " source-gutter-error" : ""}`}
+                      >
+                        <span className="gutter-marker">{isErrorLine ? "!" : ""}</span>
+                        <span>{lineNumber}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+              <textarea
+                ref={sourceInputRef}
+                id="json-source"
+                className="source-input"
+                value={source}
+                onChange={(event) => setSource(event.target.value)}
+                onScroll={syncGutterScroll}
+                spellCheck="false"
+                autoCapitalize="off"
+                autoCorrect="off"
+                wrap="off"
+                aria-invalid={Boolean(parsed.error)}
+                aria-describedby={parsed.error ? "parse-error" : "source-help"}
+              />
+            </div>
             {parsed.error ? (
               <div id="parse-error" className="editor-message error-message" role="alert">
                 {parsed.error.line ? (
@@ -275,9 +306,13 @@ export default function App() {
                     className="error-location"
                     type="button"
                     onClick={focusParseError}
+                    aria-label={`Jump to error at line ${parsed.error.line}, column ${parsed.error.column}`}
                   >
                     Line {parsed.error.line}, column {parsed.error.column}
                   </button>
+                ) : null}
+                {parsed.error.locationIsFallback ? (
+                  <span>Approximate location. </span>
                 ) : null}
                 <span>{parsed.error.message}</span>
               </div>
