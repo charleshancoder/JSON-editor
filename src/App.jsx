@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import JsonTree from "./JsonTree.jsx";
 import { formatJson, parseJson } from "./json.js";
+import { findJsonMatches } from "./jsonSearch.js";
 
 const starterJson = `{
   "project": "Northstar",
@@ -17,7 +18,15 @@ const starterJson = `{
 
 export default function App() {
   const [source, setSource] = useState(starterJson);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeMatchIndex, setActiveMatchIndex] = useState(0);
   const parsed = useMemo(() => parseJson(source), [source]);
+  const searchMatches = useMemo(
+    () => (parsed.error ? [] : findJsonMatches(parsed.value, searchQuery)),
+    [parsed, searchQuery],
+  );
+  const currentMatchIndex =
+    searchMatches.length > 0 ? activeMatchIndex % searchMatches.length : 0;
   const lineCount = source.split("\n").length;
 
   function applyFormatting(indentation) {
@@ -137,6 +146,81 @@ export default function App() {
                 </span>
               )}
             </div>
+            {!parsed.error && (
+              <div className="tree-search" role="search" aria-label="Search JSON tree">
+                <label className="visually-hidden" htmlFor="tree-search-input">
+                  Search JSON keys and string values
+                </label>
+                <input
+                  id="tree-search-input"
+                  className="tree-search-input"
+                  type="text"
+                  value={searchQuery}
+                  onChange={(event) => {
+                    setSearchQuery(event.target.value);
+                    setActiveMatchIndex(0);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && searchMatches.length > 0) {
+                      event.preventDefault();
+                      setActiveMatchIndex((current) =>
+                        (current + (event.shiftKey ? -1 : 1) + searchMatches.length) %
+                        searchMatches.length,
+                      );
+                    }
+                  }}
+                  placeholder="Search keys and string values"
+                  autoComplete="off"
+                />
+                {searchQuery && (
+                  <button
+                    className="search-button"
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setActiveMatchIndex(0);
+                    }}
+                    aria-label="Clear search"
+                    title="Clear search"
+                  >
+                    Clear
+                  </button>
+                )}
+                <button
+                  className="search-button"
+                  type="button"
+                  disabled={searchMatches.length === 0}
+                  onClick={() =>
+                    setActiveMatchIndex((current) =>
+                      (current - 1 + searchMatches.length) % searchMatches.length,
+                    )
+                  }
+                  aria-label="Previous search result"
+                  title="Previous search result"
+                >
+                  Prev
+                </button>
+                <button
+                  className="search-button"
+                  type="button"
+                  disabled={searchMatches.length === 0}
+                  onClick={() =>
+                    setActiveMatchIndex((current) => (current + 1) % searchMatches.length)
+                  }
+                  aria-label="Next search result"
+                  title="Next search result"
+                >
+                  Next
+                </button>
+                <span className="search-count" role="status" aria-live="polite">
+                  {searchQuery
+                    ? searchMatches.length > 0
+                      ? `${currentMatchIndex + 1} / ${searchMatches.length}`
+                      : "0 matches"
+                    : "Type to search"}
+                </span>
+              </div>
+            )}
             {parsed.error ? (
               <div className="tree-empty">
                 <span className="empty-mark" aria-hidden="true">
@@ -146,7 +230,12 @@ export default function App() {
                 <span>Fix the source to see its structure.</span>
               </div>
             ) : (
-              <JsonTree value={parsed.value} />
+              <JsonTree
+                value={parsed.value}
+                searchQuery={searchQuery}
+                matches={searchMatches}
+                activeMatchIndex={currentMatchIndex}
+              />
             )}
           </section>
         </div>
