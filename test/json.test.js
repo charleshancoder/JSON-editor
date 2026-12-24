@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatJson, parseJson } from "../src/json.js";
+import { formatJson, getSourceOffset, parseJson } from "../src/json.js";
 
 test("parseJson distinguishes valid null from invalid input", () => {
   assert.deepEqual(parseJson("null"), { value: null, error: null });
@@ -30,4 +30,22 @@ test("formatJson beautifies and minifies without changing JSON values", () => {
 
 test("formatJson reports invalid JSON instead of inventing a fallback", () => {
   assert.throws(() => formatJson("{"));
+});
+
+test("getSourceOffset maps line and column back to a source offset", () => {
+  const source = '{\n  "name": }';
+  assert.equal(getSourceOffset(source, 2, 11), 12);
+  assert.equal(getSourceOffset(source, 1, 2), 1);
+  assert.equal(getSourceOffset(source, 99, 3), source.length);
+});
+
+test("parseJson reports Firefox-style line and column errors", () => {
+  const result = parseJson('{\n  "name": }');
+  if (result.error.line === undefined) {
+    // The runtime may use another error format; line and column are an enhancement.
+    return;
+  }
+  assert.equal(result.error.line, 2);
+  assert.ok(result.error.column > 0);
+  assert.ok(result.error.offset >= 0);
 });

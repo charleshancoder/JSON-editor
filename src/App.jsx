@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import JsonTree from "./JsonTree.jsx";
-import { formatJson, parseJson } from "./json.js";
+import { formatJson, getSourceOffset, parseJson } from "./json.js";
 import { findJsonMatches } from "./jsonSearch.js";
 
 const starterJson = `{
@@ -20,6 +20,13 @@ export default function App() {
   const [source, setSource] = useState(starterJson);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeMatchIndex, setActiveMatchIndex] = useState(0);
+  const [copyStatus, setCopyStatus] = useState("");
+  const [treeExpansion, setTreeExpansion] = useState({
+    type: null,
+    version: 0,
+  });
+  const sourceInputRef = useRef(null);
+  const fileInputRef = useRef(null);
   const parsed = useMemo(() => parseJson(source), [source]);
   const searchMatches = useMemo(
     () => (parsed.error ? [] : findJsonMatches(parsed.value, searchQuery)),
@@ -32,6 +39,74 @@ export default function App() {
   function applyFormatting(indentation) {
     if (parsed.error) return;
     setSource(formatJson(source, indentation));
+  }
+
+  async function copySource() {
+    try {
+      await navigator.clipboard.writeText(source);
+      setCopyStatus("Copied");
+    } catch {
+      setCopyStatus("Copy unavailable");
+    }
+  }
+
+  function downloadSource() {
+    const blob = new Blob([source], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "document.json";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importSource(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      setSource(typeof reader.result === "string" ? reader.result : "");
+      setSearchQuery("");
+      setActiveMatchIndex(0);
+      setCopyStatus("");
+      event.target.value = "";
+    };
+    reader.readAsText(file);
+  }
+
+  function resetSource() {
+    setSource(starterJson);
+    setSearchQuery("");
+    setActiveMatchIndex(0);
+    setCopyStatus("");
+  }
+
+  function clearSource() {
+    setSource("");
+    setSearchQuery("");
+    setActiveMatchIndex(0);
+    setCopyStatus("");
+  }
+
+  function focusParseError() {
+    if (!parsed.error) return;
+    const offset =
+      parsed.error.offset ??
+      getSourceOffset(source, parsed.error.line, parsed.error.column);
+    sourceInputRef.current?.focus();
+    sourceInputRef.current?.setSelectionRange(offset, offset);
+  }
+
+  function requestTreeExpansion(type) {
+    if (type === "collapse") {
+      setSearchQuery("");
+      setActiveMatchIndex(0);
+    }
+    setTreeExpansion((current) => ({
+      type,
+      version: current.version + 1,
+    }));
   }
 
   return (
@@ -83,6 +158,20 @@ export default function App() {
             <div className="editor-toolbar">
               <span className="toolbar-label">JSON SOURCE</span>
               <div className="format-actions" aria-label="Formatting actions">
+                <input
+                  ref={fileInputRef}
+                  className="visually-hidden"
+                  type="file"
+                  accept=".json,application/json,text/json"
+                  onChange={importSource}
+                />
+                <button
+                  className="format-button"
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  Open
+                </button>
                 <button
                   className="format-button"
                   type="button"
@@ -99,12 +188,43 @@ export default function App() {
                 >
                   Minify
                 </button>
+                <button
+                  className="format-button"
+                  type="button"
+                  onClick={copySource}
+                  aria-label="Copy JSON source"
+                >
+                  Copy
+                </button>
+                <button
+                  className="format-button"
+                  type="button"
+                  onClick={downloadSource}
+                >
+                  Save
+                </button>
+                <button
+                  className="format-button"
+                  type="button"
+                  onClick={resetSource}
+                >
+                  Reset
+                </button>
+                <button
+                  className="format-button"
+                  type="button"
+                  onClick={clearSource}
+                  disabled={source.length === 0}
+                >
+                  Clear
+                </button>
               </div>
             </div>
             <label className="visually-hidden" htmlFor="json-source">
               JSON source editor
             </label>
             <textarea
+              ref={sourceInputRef}
               id="json-source"
               className="source-input"
               value={source}
@@ -116,15 +236,22 @@ export default function App() {
               aria-describedby={parsed.error ? "parse-error" : "source-help"}
             />
             {parsed.error ? (
-              <p id="parse-error" className="editor-message error-message" role="alert">
-                {parsed.error.line
-                  ? `Line ${parsed.error.line}, column ${parsed.error.column}: `
-                  : ""}
-                {parsed.error.message}
-              </p>
+              <div id="parse-error" className="editor-message error-message" role="alert">
+                {parsed.error.line ? (
+                  <button
+                    className="error-location"
+                    type="button"
+                    onClick={focusParseError}
+                  >
+                    Line {parsed.error.line}, column {parsed.error.column}
+                  </button>
+                ) : null}
+                <span>{parsed.error.message}</span>
+              </div>
             ) : (
               <p id="source-help" className="editor-message">
                 Your text stays in this browser.
+                {copyStatus ? ` ${copyStatus}.` : ""}
               </p>
             )}
           </section>
@@ -136,15 +263,35 @@ export default function App() {
           <section className="tree-column" aria-label="JSON tree view">
             <div className="tree-toolbar">
               <span className="toolbar-label">STRUCTURE</span>
-              {!parsed.error && (
-                <span className="tree-summary">
-                  {Array.isArray(parsed.value)
-                    ? `${parsed.value.length} root items`
-                    : parsed.value !== null && typeof parsed.value === "object"
-                      ? `${Object.keys(parsed.value).length} root keys`
-                      : "1 root value"}
-                </span>
-              )}
+              <div className="tree-toolbar-actions">
+                {!parsed.error && (
+                  <span className="tree-summary">
+                    {Array.isArray(parsed.value)
+                      ? `${parsed.value.length} root items`
+                      : parsed.value !== null && typeof parsed.value === "object"
+                        ? `${Object.keys(parsed.value).length} root keys`
+                        : "1 root value"}
+                  </span>
+                )}
+                {!parsed.error && (
+                  <>
+                    <button
+                      className="search-button"
+                      type="button"
+                      onClick={() => requestTreeExpansion("expand")}
+                    >
+                      Expand
+                    </button>
+                    <button
+                      className="search-button"
+                      type="button"
+                      onClick={() => requestTreeExpansion("collapse")}
+                    >
+                      Collapse
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
             {!parsed.error && (
               <div className="tree-search" role="search" aria-label="Search JSON tree">
@@ -235,6 +382,7 @@ export default function App() {
                 searchQuery={searchQuery}
                 matches={searchMatches}
                 activeMatchIndex={currentMatchIndex}
+                expansionRequest={treeExpansion}
               />
             )}
           </section>

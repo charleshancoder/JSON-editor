@@ -232,6 +232,8 @@ h1 {
 
 .format-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
 }
 
@@ -289,10 +291,30 @@ h1 {
   overflow-wrap: anywhere;
 }
 
+.error-location {
+  display: inline;
+  margin-right: 8px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  background: transparent;
+  color: #8a2e22;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .tree-summary {
   color: var(--muted);
   font-family: var(--mono);
   font-size: 11px;
+}
+
+.tree-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .tree-search {
@@ -509,6 +531,20 @@ h1 {
 
   .workspace {
     padding-top: 34px;
+  }
+
+  .editor-toolbar,
+  .tree-toolbar {
+    align-items: flex-start;
+  }
+
+  .format-actions {
+    max-width: 75%;
+  }
+
+  .tree-toolbar-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 
   .workspace-heading {

@@ -81,8 +81,13 @@ function TreeNode({
   openPaths,
   activeMatchIndex,
   searchQuery,
+  expansionRequest,
 }) {
   const [isOpen, setIsOpen] = useState(depth === 0);
+  useEffect(() => {
+    if (!expansionRequest.type) return;
+    setIsOpen(expansionRequest.type === "expand");
+  }, [expansionRequest]);
   const isArray = Array.isArray(value);
   const isObject = value !== null && typeof value === "object";
   const pathKey = getJsonSearchPathKey(path);
@@ -168,6 +173,7 @@ function TreeNode({
             openPaths={openPaths}
             activeMatchIndex={activeMatchIndex}
             searchQuery={searchQuery}
+            expansionRequest={expansionRequest}
           />
         ))}
       </div>
@@ -183,6 +189,7 @@ export default function JsonTree({
   searchQuery,
   matches,
   activeMatchIndex,
+  expansionRequest = { type: null, version: 0 },
 }) {
   const matchIndexes = useMemo(
     () =>
@@ -221,6 +228,7 @@ export default function JsonTree({
         openPaths={openPaths}
         activeMatchIndex={activeMatchIndex}
         searchQuery={searchQuery}
+        expansionRequest={expansionRequest}
       />
     </div>
   );
