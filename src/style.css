@@ -194,28 +194,19 @@ h1 {
   background: var(--accent);
 }
 
-.view-headings {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
-  border-top: 1px solid var(--ink);
-}
-
 .view-heading {
   display: flex;
   min-height: 52px;
   align-items: center;
   gap: 12px;
   padding: 0 16px;
+  border-top: 1px solid var(--ink);
   font-size: 14px;
   font-weight: 600;
 }
 
 .view-heading:first-child {
   padding-left: 0;
-}
-
-.tree-heading {
-  grid-column: 3;
 }
 
 .view-number {
@@ -659,14 +650,6 @@ h1 {
 
   .editor-layout {
     grid-template-columns: 1fr;
-  }
-
-  .view-headings {
-    grid-template-columns: 1fr;
-  }
-
-  .tree-heading {
-    grid-column: auto;
   }
 
   .editor-column,

@@ -182,21 +182,13 @@ export default function App() {
           </div>
         </div>
 
-        <div className="view-headings" aria-hidden="true">
-          <div className="view-heading">
-            <span className="view-number">01</span>
-            <span>Source</span>
-            <span className="view-detail">EDITABLE</span>
-          </div>
-          <div className="view-heading tree-heading">
-            <span className="view-number">02</span>
-            <span>Tree</span>
-            <span className="view-detail">READ ONLY</span>
-          </div>
-        </div>
-
         <div className="editor-layout">
           <section className="editor-column" aria-label="JSON source">
+            <div className="view-heading" aria-hidden="true">
+              <span className="view-number">01</span>
+              <span>Source</span>
+              <span className="view-detail">EDITABLE</span>
+            </div>
             <div className="editor-toolbar">
               <span className="toolbar-label">JSON SOURCE</span>
               <div className="format-actions" aria-label="Formatting actions">
@@ -329,6 +321,11 @@ export default function App() {
           </div>
 
           <section className="tree-column" aria-label="JSON tree view">
+            <div className="view-heading tree-heading" aria-hidden="true">
+              <span className="view-number">02</span>
+              <span>Tree</span>
+              <span className="view-detail">READ ONLY</span>
+            </div>
             <div className="tree-toolbar">
               <span className="toolbar-label">STRUCTURE</span>
               <div className="tree-toolbar-actions">
