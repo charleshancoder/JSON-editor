@@ -407,11 +407,6 @@ h1 {
   color: var(--paper);
 }
 
-.search-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
 .search-count {
   min-width: 55px;
   color: var(--muted);

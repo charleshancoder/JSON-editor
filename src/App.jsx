@@ -366,39 +366,13 @@ export default function App() {
                     Clear
                   </button>
                 )}
-                <button
-                  className="search-button"
-                  type="button"
-                  disabled={searchMatches.length === 0}
-                  onClick={() =>
-                    setActiveMatchIndex((current) =>
-                      (current - 1 + searchMatches.length) % searchMatches.length,
-                    )
-                  }
-                  aria-label="Previous search result"
-                  title="Previous search result"
-                >
-                  Prev
-                </button>
-                <button
-                  className="search-button"
-                  type="button"
-                  disabled={searchMatches.length === 0}
-                  onClick={() =>
-                    setActiveMatchIndex((current) => (current + 1) % searchMatches.length)
-                  }
-                  aria-label="Next search result"
-                  title="Next search result"
-                >
-                  Next
-                </button>
-                <span className="search-count" role="status" aria-live="polite">
-                  {searchQuery
-                    ? searchMatches.length > 0
+                {searchQuery && (
+                  <span className="search-count" role="status" aria-live="polite">
+                    {searchMatches.length > 0
                       ? `${currentMatchIndex + 1} / ${searchMatches.length}`
-                      : "0 matches"
-                    : "Type to search"}
-                </span>
+                      : "0 matches"}
+                  </span>
+                )}
               </div>
             )}
             {parsed.error ? (
