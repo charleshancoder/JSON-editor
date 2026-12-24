@@ -74,8 +74,19 @@ textarea:focus-visible {
 }
 
 .masthead-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: var(--muted);
   font-size: 13px;
+}
+
+.local-only-mark {
+  width: 8px;
+  height: 8px;
+  border: 2px solid #52835c;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #dce7dc;
 }
 
 .workspace {
@@ -88,6 +99,43 @@ textarea:focus-visible {
   justify-content: space-between;
   gap: 24px;
   margin-bottom: 38px;
+}
+
+.workspace-status {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.privacy-badge {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border: 1px solid #b9c6b7;
+  background: #edf2ea;
+  color: #3f5742;
+}
+
+.privacy-badge span:last-child {
+  display: grid;
+  line-height: 1.05;
+}
+
+.privacy-badge strong {
+  font-size: 11px;
+}
+
+.privacy-badge small {
+  margin-top: 3px;
+  color: #667667;
+  font-size: 9px;
+}
+
+.privacy-icon {
+  color: #52835c;
+  font-size: 10px;
 }
 
 .heading-index,
@@ -552,6 +600,15 @@ h1 {
     flex-direction: column;
     gap: 18px;
     margin-bottom: 28px;
+  }
+
+  .workspace-status {
+    width: 100%;
+  }
+
+  .privacy-badge,
+  .parse-status {
+    flex: 1;
   }
 
   .editor-layout {

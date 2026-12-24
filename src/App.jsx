@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import JsonTree from "./JsonTree.jsx";
 import { formatJson, getSourceOffset, parseJson } from "./json.js";
 import { findJsonMatches } from "./jsonSearch.js";
@@ -15,9 +15,18 @@ const starterJson = `{
     { "name": "Riley", "role": "viewer" }
   ]
 }`;
+const savedSourceKey = "json-editor.source";
+
+function getInitialSource() {
+  try {
+    return window.localStorage.getItem(savedSourceKey) ?? starterJson;
+  } catch {
+    return starterJson;
+  }
+}
 
 export default function App() {
-  const [source, setSource] = useState(starterJson);
+  const [source, setSource] = useState(getInitialSource);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeMatchIndex, setActiveMatchIndex] = useState(0);
   const [copyStatus, setCopyStatus] = useState("");
@@ -35,6 +44,18 @@ export default function App() {
   const currentMatchIndex =
     searchMatches.length > 0 ? activeMatchIndex % searchMatches.length : 0;
   const lineCount = source.split("\n").length;
+
+  useEffect(() => {
+    try {
+      if (source === "") {
+        window.localStorage.removeItem(savedSourceKey);
+      } else {
+        window.localStorage.setItem(savedSourceKey, source);
+      }
+    } catch {
+      // Storage may be unavailable in private or restricted browser contexts.
+    }
+  }, [source]);
 
   function applyFormatting(indentation) {
     if (parsed.error) return;
@@ -118,7 +139,10 @@ export default function App() {
           </span>
           <span>JSON Editor</span>
         </div>
-        <span className="masthead-note">A clear view of your data</span>
+        <span className="masthead-note">
+          <span className="local-only-mark" aria-hidden="true" />
+          100% client-side
+        </span>
       </header>
 
       <section className="workspace" aria-labelledby="page-title">
@@ -130,13 +154,22 @@ export default function App() {
               Edit the source. Follow the shape.
             </p>
           </div>
-          <div
-            className={`parse-status ${parsed.error ? "status-error" : "status-valid"}`}
-            role="status"
-            aria-live="polite"
-          >
-            <span className="status-mark" aria-hidden="true" />
-            {parsed.error ? "Needs attention" : "Valid JSON"}
+          <div className="workspace-status">
+            <div className="privacy-badge" title="JSON is processed and stored only in this browser">
+              <span className="privacy-icon" aria-hidden="true">◆</span>
+              <span>
+                <strong>Local only</strong>
+                <small>No server uploads</small>
+              </span>
+            </div>
+            <div
+              className={`parse-status ${parsed.error ? "status-error" : "status-valid"}`}
+              role="status"
+              aria-live="polite"
+            >
+              <span className="status-mark" aria-hidden="true" />
+              {parsed.error ? "Needs attention" : "Valid JSON"}
+            </div>
           </div>
         </div>
 

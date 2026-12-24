@@ -1,6 +1,8 @@
 # JSON Editor
 
-A small React app for editing JSON and inspecting its structure in a read-only tree. Formatting and parsing happen in your browser; the app has no backend.
+A small React app for editing JSON and inspecting its structure in a read-only tree. Parsing, formatting, searching, importing, copying, and saving run entirely in the browser. JSON is never sent to or processed by a server.
+
+The current document is stored in browser `localStorage`, so it remains available after refreshing or reopening the app on the same browser. Clearing the source removes it from local storage.
 
 ## Run locally
 

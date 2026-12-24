@@ -26,7 +26,7 @@ Assumption: users paste or type JSON into a text editor and inspect its structur
 
 - Confirmed: React implementation, static GitHub Pages hosting, client-side operation, text editing, read-only tree view, beautify/minify, and parse-error feedback.
 - Confirmed: file import/export is outside the first-version scope.
-- Assumption: JSON content remains in the browser; no server-side processing is needed.
+- Confirmed: JSON content remains in the browser; no server-side processing is needed.
 
 ## Brand Commitments
 
