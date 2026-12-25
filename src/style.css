@@ -1,5 +1,6 @@
 :root {
   font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
   color: #242521;
   background: #efeee8;
   font-synthesis: none;
@@ -62,7 +63,7 @@ textarea:focus-visible {
   align-items: center;
   gap: 10px;
   color: var(--ink);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   text-decoration: none;
 }
@@ -79,7 +80,7 @@ textarea:focus-visible {
   align-items: center;
   gap: 8px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .local-only-mark {
@@ -125,25 +126,25 @@ textarea:focus-visible {
 }
 
 .privacy-badge strong {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .privacy-badge small {
   margin-top: 3px;
   color: #667667;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .privacy-icon {
   color: #52835c;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .heading-index,
 .toolbar-label,
 .view-detail {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.07em;
 }
 
@@ -163,7 +164,7 @@ h1 {
 .heading-description {
   margin: 10px 0 0;
   color: #52524c;
-  font-size: 17px;
+  font-size: 18px;
 }
 
 .parse-status {
@@ -174,7 +175,7 @@ h1 {
   padding: 0 11px;
   border: 1px solid var(--rule);
   color: #46473f;
-  font-size: 12px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
@@ -202,7 +203,7 @@ h1 {
   gap: 12px;
   padding: 0 16px;
   border-top: 1px solid var(--ink);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
 }
 
@@ -213,13 +214,13 @@ h1 {
 .view-number {
   color: var(--accent);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .view-detail {
   margin-left: auto;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .editor-layout {
@@ -285,7 +286,7 @@ h1 {
   background: transparent;
   color: var(--ink);
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
   transition: background-color 140ms ease, color 140ms ease;
 }
 
@@ -317,7 +318,7 @@ h1 {
   background: var(--paper);
   color: #77776e;
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.75;
   text-align: right;
   user-select: none;
@@ -361,7 +362,7 @@ h1 {
   background: transparent;
   color: #292a26;
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.75;
   tab-size: 2;
   white-space: pre;
@@ -375,7 +376,7 @@ h1 {
   min-height: 20px;
   margin: 10px 0 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .error-message {
@@ -393,14 +394,14 @@ h1 {
   color: #8a2e22;
   cursor: pointer;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
 }
 
 .tree-summary {
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .tree-toolbar-actions {
@@ -426,7 +427,7 @@ h1 {
   border-radius: 0;
   background: transparent;
   color: var(--ink);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .tree-search-input::placeholder {
@@ -452,7 +453,7 @@ h1 {
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .analysis-tab:hover {
@@ -476,7 +477,7 @@ h1 {
   background: #e8e7df;
   color: #55564f;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .inspect-panel {
@@ -499,7 +500,7 @@ h1 {
   padding: 0 0 8px;
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .json-graph-canvas {
@@ -548,14 +549,14 @@ h1 {
 
 .json-graph-node-heading strong {
   overflow: hidden;
-  font-size: 11px;
+  font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .json-graph-node-heading span {
   color: var(--muted);
-  font-size: 9px;
+  font-size: 11px;
   text-transform: uppercase;
 }
 
@@ -564,7 +565,7 @@ h1 {
   overflow: hidden;
   padding: 0 9px 6px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -581,7 +582,7 @@ h1 {
   gap: 8px;
   padding: 5px 9px;
   border-bottom: 1px solid var(--soft-rule);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .json-graph-property:last-child {
@@ -598,7 +599,7 @@ h1 {
   color: var(--ink);
   cursor: pointer;
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 11px;
   pointer-events: auto;
   text-align: left;
 }
@@ -636,7 +637,7 @@ h1 {
   padding: 8px 9px;
   border-top: 1px solid var(--soft-rule);
   color: var(--muted);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .json-graph-node .react-flow__handle {
@@ -687,7 +688,7 @@ h1 {
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .analysis-subview:hover:not(:disabled) {
@@ -714,7 +715,7 @@ h1 {
   gap: 10px;
   margin-bottom: 12px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .analysis-controls select,
@@ -726,7 +727,7 @@ h1 {
   border-radius: 0;
   background: var(--paper);
   color: var(--ink);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .analysis-summary-grid {
@@ -741,7 +742,7 @@ h1 {
   display: flex;
   align-items: baseline;
   gap: 7px;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .analysis-summary-grid strong {
@@ -770,7 +771,7 @@ h1 {
 .analysis-empty-state h2 {
   margin: 0;
   color: var(--ink);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
 }
 
@@ -786,7 +787,7 @@ h1 {
   width: 100%;
   min-width: 490px;
   border-collapse: collapse;
-  font-size: 10px;
+  font-size: 12px;
   text-align: left;
 }
 
@@ -803,7 +804,7 @@ h1 {
 
 .analysis-table thead th {
   color: var(--muted);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -835,7 +836,7 @@ h1 {
 .analysis-chart-heading p {
   margin: 4px 0 0;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .analysis-chart-heading select {
@@ -866,7 +867,7 @@ h1 {
 .analysis-chart-label,
 .analysis-chart-count {
   fill: #55564f;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .numeric-chart line {
@@ -876,7 +877,7 @@ h1 {
 
 .numeric-chart text {
   fill: #55564f;
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .analysis-chart-axis {
@@ -887,7 +888,7 @@ h1 {
 .analysis-footnote {
   margin: 7px 0 0;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .analysis-footnote {
@@ -898,7 +899,7 @@ h1 {
 .analysis-empty-state p {
   margin: 8px 0 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -932,7 +933,7 @@ h1 {
   background: transparent;
   color: var(--ink);
   cursor: pointer;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .search-button:hover:not(:disabled) {
@@ -945,7 +946,7 @@ h1 {
   min-width: 55px;
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 12px;
   text-align: right;
   white-space: nowrap;
 }
@@ -953,7 +954,7 @@ h1 {
 .tree-content {
   padding: 4px 0 20px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.9;
 }
 
@@ -1013,7 +1014,7 @@ h1 {
 
 .tree-count {
   color: #77776e;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .value-string {
@@ -1040,7 +1041,7 @@ h1 {
   margin-left: 15px;
   color: var(--accent);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -1069,7 +1070,7 @@ h1 {
 }
 
 .tree-empty > span:last-child {
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .workspace-footer {
@@ -1079,7 +1080,7 @@ h1 {
   gap: 10px;
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .footer-divider {
@@ -1189,12 +1190,12 @@ h1 {
   }
 
   .masthead-note {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .format-button {
     padding: 0 7px;
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 
