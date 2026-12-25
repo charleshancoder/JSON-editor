@@ -503,6 +503,44 @@ h1 {
   font-size: 12px;
 }
 
+.json-graph-toolbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.json-graph-fullscreen-button {
+  min-height: 30px;
+  padding: 4px 9px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 12px;
+}
+
+.json-graph-fullscreen-button:hover {
+  border-color: var(--ink);
+}
+
+.json-graph-panel.is-fullscreen {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  background: var(--paper);
+}
+
+.json-graph-panel.is-fullscreen .json-graph-canvas {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
 .json-graph-canvas {
   width: 100%;
   height: min(64vh, 620px);
@@ -1180,6 +1218,20 @@ h1 {
 
   .tree-empty {
     min-height: 180px;
+  }
+
+  .json-graph-panel.is-fullscreen {
+    padding: 14px;
+  }
+
+  .json-graph-toolbar {
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .json-graph-toolbar-actions {
+    flex-wrap: wrap;
+    gap: 8px;
   }
 }
 

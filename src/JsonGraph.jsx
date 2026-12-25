@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dagre from "@dagrejs/dagre";
 import {
   Background,
@@ -133,6 +133,9 @@ function layoutJsonGraph(value, expandedArrayIds, onToggleArray) {
 
 export default function JsonGraph({ value }) {
   const [expandedArrayIds, setExpandedArrayIds] = useState(() => new Set());
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const fullscreenButtonRef = useRef(null);
+  const flowInstanceRef = useRef(null);
   const toggleArray = useCallback((id) => {
     setExpandedArrayIds((current) => {
       const next = new Set(current);
@@ -144,18 +147,53 @@ export default function JsonGraph({ value }) {
       return next;
     });
   }, []);
+  useEffect(() => {
+    if (!isFullscreen) return undefined;
+
+    function exitFullscreen(event) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setIsFullscreen(false);
+      fullscreenButtonRef.current?.focus();
+    }
+
+    window.addEventListener("keydown", exitFullscreen);
+    return () => window.removeEventListener("keydown", exitFullscreen);
+  }, [isFullscreen]);
+  useEffect(() => {
+    if (!isFullscreen || !flowInstanceRef.current) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      flowInstanceRef.current?.fitView({ padding: 0.12 });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [isFullscreen]);
   const graph = useMemo(
     () => layoutJsonGraph(value, expandedArrayIds, toggleArray),
     [value, expandedArrayIds, toggleArray],
   );
 
   return (
-    <section className="json-graph-panel" aria-label="JSON object graph">
+    <section
+      className={`json-graph-panel${isFullscreen ? " is-fullscreen" : ""}`}
+      aria-label={isFullscreen ? "Fullscreen JSON object graph" : "JSON object graph"}
+    >
       <div className="json-graph-toolbar">
         <span>
           {graph.nodes.length} {graph.nodes.length === 1 ? "node" : "nodes"}
         </span>
-        <span>Drag to pan · scroll to zoom</span>
+        <div className="json-graph-toolbar-actions">
+          <span>Drag to pan · scroll to zoom</span>
+          <button
+            ref={fullscreenButtonRef}
+            className="json-graph-fullscreen-button"
+            type="button"
+            aria-pressed={isFullscreen}
+            aria-label={isFullscreen ? "Exit full screen graph" : "Show graph full screen"}
+            onClick={() => setIsFullscreen((current) => !current)}
+          >
+            {isFullscreen ? "Exit full screen" : "Full screen"}
+          </button>
+        </div>
       </div>
       <div className="json-graph-canvas">
         <ReactFlow
@@ -170,6 +208,9 @@ export default function JsonGraph({ value }) {
           minZoom={0.2}
           maxZoom={2}
           aria-label="JSON object graph"
+          onInit={(instance) => {
+            flowInstanceRef.current = instance;
+          }}
         >
           <Background color="#d8d7ce" gap={18} size={1} />
           <Controls position="bottom-right" showInteractive={false} />
