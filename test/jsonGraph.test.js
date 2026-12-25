@@ -33,6 +33,15 @@ test("creates object nodes with inline scalar fields and labeled child edges", (
   ]);
 });
 
+test("caps node height when its property list exceeds the scroll viewport", () => {
+  const properties = Object.fromEntries(
+    Array.from({ length: 8 }, (_, index) => [`field${index}`, index]),
+  );
+  const { nodes } = createJsonGraph(properties);
+
+  assert.equal(nodes[0].height, 284);
+});
+
 test("represents arrays as nodes and keeps primitive items inline", () => {
   const { nodes, edges } = createJsonGraph({
     items: [1, null, { id: "A" }, []],

@@ -3,6 +3,7 @@ import { describeJsonPath } from "./jsonAnalysis.js";
 const nodeWidth = 286;
 const nodeBaseHeight = 84;
 const propertyRowHeight = 48;
+const propertyListMaxHeight = 200;
 const arrayToggleHeight = 24;
 
 function isCollection(value) {
@@ -61,7 +62,7 @@ export function createJsonGraph(value) {
     const height =
       nodeBaseHeight +
       (kind === "array" && current.length > 0 ? arrayToggleHeight : 0) +
-      properties.length * propertyRowHeight;
+      Math.min(properties.length * propertyRowHeight, propertyListMaxHeight);
     nodes.push({
       id,
       type: kind,
