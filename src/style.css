@@ -612,6 +612,20 @@ h1 {
   max-height: 200px;
   overflow-y: auto;
   border-top: 1px solid var(--soft-rule);
+  scrollbar-color: var(--muted) var(--soft-rule);
+}
+
+.json-graph-properties::-webkit-scrollbar {
+  width: 12px;
+}
+
+.json-graph-properties::-webkit-scrollbar-track {
+  background: var(--soft-rule);
+}
+
+.json-graph-properties::-webkit-scrollbar-thumb {
+  border-radius: 6px;
+  background: var(--muted);
 }
 
 .json-graph-property {

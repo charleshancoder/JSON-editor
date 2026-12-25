@@ -19,7 +19,11 @@ const nodeTypes = {
 function JsonGraphNode({ data }) {
   function renderProperties() {
     return (
-      <div className="json-graph-properties">
+      <div
+        className="json-graph-properties nowheel nodrag nopan"
+        onMouseDownCapture={(event) => event.stopPropagation()}
+        onPointerDownCapture={(event) => event.stopPropagation()}
+      >
         {data.properties.map((property) => (
           <div className="json-graph-property" key={property.name}>
             <span className="json-graph-property-name" title={property.name}>
@@ -114,7 +118,7 @@ function layoutJsonGraph(value, expandedArrayIds, onToggleArray) {
       return {
         ...node,
         position: { x: x - node.width / 2, y: y - node.height / 2 },
-        style: { width: node.width, height: node.height },
+        style: { width: node.width, height: node.height, pointerEvents: "all" },
         data:
           node.type === "array"
             ? { ...node.data, onToggle: () => onToggleArray(node.id) }
