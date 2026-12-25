@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import DatasetAnalysis from "./DatasetAnalysis.jsx";
 import JsonTree from "./JsonTree.jsx";
 import { formatJson, getSourceOffset, parseJson } from "./json.js";
+import { discoverJsonObjects, discoverRecordArrays } from "./jsonAnalysis.js";
 import { findJsonMatches } from "./jsonSearch.js";
 
 const starterJson = `{
@@ -30,6 +32,9 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeMatchIndex, setActiveMatchIndex] = useState(0);
   const [copyStatus, setCopyStatus] = useState("");
+  const [activeDataView, setActiveDataView] = useState("tree");
+  const [selectedDatasetKey, setSelectedDatasetKey] = useState("");
+  const [selectedObjectKey, setSelectedObjectKey] = useState("");
   const [treeExpansion, setTreeExpansion] = useState({
     type: null,
     version: 0,
@@ -38,6 +43,22 @@ export default function App() {
   const gutterLinesRef = useRef(null);
   const fileInputRef = useRef(null);
   const parsed = useMemo(() => parseJson(source), [source]);
+  const datasets = useMemo(
+    () => (parsed.error ? [] : discoverRecordArrays(parsed.value)),
+    [parsed],
+  );
+  const objects = useMemo(
+    () => (parsed.error ? [] : discoverJsonObjects(parsed.value)),
+    [parsed],
+  );
+  const selectedDataset =
+    datasets.find((dataset) => dataset.pathKey === selectedDatasetKey) ??
+    datasets[0] ??
+    null;
+  const selectedObject =
+    objects.find((object) => object.pathKey === selectedObjectKey) ??
+    objects[0] ??
+    null;
   const searchMatches = useMemo(
     () => (parsed.error ? [] : findJsonMatches(parsed.value, searchQuery)),
     [parsed, searchQuery],
@@ -323,107 +344,164 @@ export default function App() {
           <section className="tree-column" aria-label="JSON tree view">
             <div className="view-heading tree-heading" aria-hidden="true">
               <span className="view-number">02</span>
-              <span>Tree</span>
-              <span className="view-detail">READ ONLY</span>
+              <span>Inspect</span>
+              <span className="view-detail">TREE + ANALYSIS</span>
             </div>
-            <div className="tree-toolbar">
-              <span className="toolbar-label">STRUCTURE</span>
-              <div className="tree-toolbar-actions">
-                {!parsed.error && (
-                  <span className="tree-summary">
-                    {Array.isArray(parsed.value)
-                      ? `${parsed.value.length} root items`
-                      : parsed.value !== null && typeof parsed.value === "object"
-                        ? `${Object.keys(parsed.value).length} root keys`
-                        : "1 root value"}
+            <div className="analysis-tabs" role="group" aria-label="Inspect data">
+              <button
+                id="tree-tab"
+                className="analysis-tab"
+                type="button"
+                aria-pressed={activeDataView === "tree"}
+                onClick={() => setActiveDataView("tree")}
+              >
+                Tree
+              </button>
+              <button
+                id="analysis-tab"
+                className="analysis-tab"
+                type="button"
+                aria-pressed={activeDataView === "analysis"}
+                onClick={() => setActiveDataView("analysis")}
+              >
+                Analyze
+                {objects.length > 0 && (
+                  <span className="analysis-tab-count" title="JSON objects">
+                    {objects.length}
                   </span>
                 )}
-                {!parsed.error && (
-                  <>
-                    <button
-                      className="search-button"
-                      type="button"
-                      onClick={() => requestTreeExpansion("expand")}
-                    >
-                      Expand
-                    </button>
-                    <button
-                      className="search-button"
-                      type="button"
-                      onClick={() => requestTreeExpansion("collapse")}
-                    >
-                      Collapse
-                    </button>
-                  </>
-                )}
-              </div>
+              </button>
             </div>
-            {!parsed.error && (
-              <div className="tree-search" role="search" aria-label="Search JSON tree">
-                <label className="visually-hidden" htmlFor="tree-search-input">
-                  Search JSON keys and string values
-                </label>
-                <input
-                  id="tree-search-input"
-                  className="tree-search-input"
-                  type="text"
-                  value={searchQuery}
-                  onChange={(event) => {
-                    setSearchQuery(event.target.value);
-                    setActiveMatchIndex(0);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" && searchMatches.length > 0) {
-                      event.preventDefault();
-                      setActiveMatchIndex((current) =>
-                        (current + (event.shiftKey ? -1 : 1) + searchMatches.length) %
-                        searchMatches.length,
-                      );
-                    }
-                  }}
-                  placeholder="Search keys and string values"
-                  autoComplete="off"
+            <div
+              id="inspect-panel"
+              className="inspect-panel"
+            >
+              {activeDataView === "tree" ? (
+                <>
+                  <div className="tree-toolbar">
+                    <span className="toolbar-label">STRUCTURE</span>
+                    <div className="tree-toolbar-actions">
+                      {!parsed.error && (
+                        <span className="tree-summary">
+                          {Array.isArray(parsed.value)
+                            ? `${parsed.value.length} root items`
+                            : parsed.value !== null && typeof parsed.value === "object"
+                              ? `${Object.keys(parsed.value).length} root keys`
+                              : "1 root value"}
+                        </span>
+                      )}
+                      {!parsed.error && (
+                        <>
+                          <button
+                            className="search-button"
+                            type="button"
+                            onClick={() => requestTreeExpansion("expand")}
+                          >
+                            Expand
+                          </button>
+                          <button
+                            className="search-button"
+                            type="button"
+                            onClick={() => requestTreeExpansion("collapse")}
+                          >
+                            Collapse
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  {!parsed.error && (
+                    <div className="tree-search" role="search" aria-label="Search JSON tree">
+                      <label className="visually-hidden" htmlFor="tree-search-input">
+                        Search JSON keys and string values
+                      </label>
+                      <input
+                        id="tree-search-input"
+                        className="tree-search-input"
+                        type="text"
+                        value={searchQuery}
+                        onChange={(event) => {
+                          setSearchQuery(event.target.value);
+                          setActiveMatchIndex(0);
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" && searchMatches.length > 0) {
+                            event.preventDefault();
+                            setActiveMatchIndex((current) =>
+                              (current + (event.shiftKey ? -1 : 1) + searchMatches.length) %
+                              searchMatches.length,
+                            );
+                          }
+                        }}
+                        placeholder="Search keys and string values"
+                        autoComplete="off"
+                      />
+                      {searchQuery && (
+                        <button
+                          className="search-button"
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery("");
+                            setActiveMatchIndex(0);
+                          }}
+                          aria-label="Clear search"
+                          title="Clear search"
+                        >
+                          Clear
+                        </button>
+                      )}
+                      {searchQuery && (
+                        <span className="search-count" role="status" aria-live="polite">
+                          {searchMatches.length > 0
+                            ? `${currentMatchIndex + 1} / ${searchMatches.length}`
+                            : "0 matches"}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {parsed.error ? (
+                    <div className="tree-empty">
+                      <span className="empty-mark" aria-hidden="true">
+                        !
+                      </span>
+                      <p>Tree view is paused.</p>
+                      <span>Fix the source to see its structure.</span>
+                    </div>
+                  ) : (
+                    <JsonTree
+                      value={parsed.value}
+                      searchQuery={searchQuery}
+                      matches={searchMatches}
+                      activeMatchIndex={currentMatchIndex}
+                      expansionRequest={treeExpansion}
+                    />
+                  )}
+                </>
+              ) : parsed.error ? (
+                <div className="analysis-empty-state">
+                  <span className="empty-mark" aria-hidden="true">!</span>
+                  <h2>Analysis paused</h2>
+                  <p>Fix the JSON source to analyze its data.</p>
+                </div>
+              ) : selectedDataset || selectedObject ? (
+                <DatasetAnalysis
+                  datasets={datasets}
+                  selectedDataset={selectedDataset}
+                  onSelectDataset={setSelectedDatasetKey}
+                  objects={objects}
+                  selectedObject={selectedObject}
+                  onSelectObject={setSelectedObjectKey}
                 />
-                {searchQuery && (
-                  <button
-                    className="search-button"
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery("");
-                      setActiveMatchIndex(0);
-                    }}
-                    aria-label="Clear search"
-                    title="Clear search"
-                  >
-                    Clear
-                  </button>
-                )}
-                {searchQuery && (
-                  <span className="search-count" role="status" aria-live="polite">
-                    {searchMatches.length > 0
-                      ? `${currentMatchIndex + 1} / ${searchMatches.length}`
-                      : "0 matches"}
-                  </span>
-                )}
-              </div>
-            )}
-            {parsed.error ? (
-              <div className="tree-empty">
-                <span className="empty-mark" aria-hidden="true">
-                  !
-                </span>
-                <p>Tree view is paused.</p>
-                <span>Fix the source to see its structure.</span>
-              </div>
-            ) : (
-              <JsonTree
-                value={parsed.value}
-                searchQuery={searchQuery}
-                matches={searchMatches}
-                activeMatchIndex={currentMatchIndex}
-                expansionRequest={treeExpansion}
-              />
-            )}
+              ) : (
+                <div className="analysis-empty-state">
+                  <span className="analysis-empty-mark" aria-hidden="true">∑</span>
+                  <h2>No objects found</h2>
+                  <p>
+                    This JSON contains no objects to inspect or record arrays to profile.
+                  </p>
+                </div>
+              )}
+            </div>
           </section>
         </div>
 

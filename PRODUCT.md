@@ -25,7 +25,8 @@ Assumption: users paste or type JSON into a text editor and inspect its structur
 ## Capabilities and Constraints
 
 - Confirmed: React implementation, static GitHub Pages hosting, client-side operation, text editing, read-only tree view, beautify/minify, and parse-error feedback.
-- Confirmed: file import/export is outside the first-version scope.
+- Confirmed: an Analyze view can inspect root and nested objects, profile arrays of records, and show simple field distributions locally.
+- Confirmed: JSON import/export and analysis are handled in the browser without server-side processing.
 - Confirmed: JSON content remains in the browser; no server-side processing is needed.
 
 ## Brand Commitments
