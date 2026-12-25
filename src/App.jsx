@@ -33,7 +33,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeMatchIndex, setActiveMatchIndex] = useState(0);
   const [copyStatus, setCopyStatus] = useState("");
-  const [activeDataView, setActiveDataView] = useState("tree");
+  const [activeDataView, setActiveDataView] = useState("graph");
   const [selectedDatasetKey, setSelectedDatasetKey] = useState("");
   const [selectedObjectKey, setSelectedObjectKey] = useState("");
   const [treeExpansion, setTreeExpansion] = useState({
@@ -178,9 +178,9 @@ export default function App() {
         <div className="workspace-heading">
           <div>
             <p className="heading-index">BROWSER JSON WORKSPACE</p>
-            <h1 id="page-title">Read it three ways.</h1>
+            <h1 id="page-title">See your JSON as a graph.</h1>
             <p className="heading-description">
-              Edit the source. Explore the structure.
+              Follow nested objects and arrays from one connected view.
             </p>
           </div>
           <div className="workspace-status">
@@ -346,9 +346,18 @@ export default function App() {
             <div className="view-heading tree-heading" aria-hidden="true">
               <span className="view-number">02</span>
               <span>Inspect</span>
-              <span className="view-detail">TREE · GRAPH · ANALYSIS</span>
+              <span className="view-detail">GRAPH · TREE · ANALYSIS</span>
             </div>
             <div className="analysis-tabs" role="group" aria-label="Inspect data">
+              <button
+                id="graph-tab"
+                className="analysis-tab"
+                type="button"
+                aria-pressed={activeDataView === "graph"}
+                onClick={() => setActiveDataView("graph")}
+              >
+                Graph
+              </button>
               <button
                 id="tree-tab"
                 className="analysis-tab"
@@ -371,15 +380,6 @@ export default function App() {
                     {objects.length}
                   </span>
                 )}
-              </button>
-              <button
-                id="graph-tab"
-                className="analysis-tab"
-                type="button"
-                aria-pressed={activeDataView === "graph"}
-                onClick={() => setActiveDataView("graph")}
-              >
-                Graph
               </button>
             </div>
             <div
