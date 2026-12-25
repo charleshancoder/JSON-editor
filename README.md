@@ -1,6 +1,6 @@
 # JSON Editor
 
-A small React app for editing JSON and inspecting its structure in a read-only tree. The Analyze view explores JSON objects and their properties, profiles arrays of records, and charts numeric or categorical fields. Parsing, formatting, searching, importing, copying, saving, and analysis run entirely in the browser. JSON is never sent to or processed by a server.
+A small React app for editing JSON and inspecting it as a read-only tree, interactive node graph, or analysis. The Graph view shows objects as nodes, with primitive properties inside each node and nested objects or arrays connected below. Array nodes start collapsed; expand one to reveal its items. The Analyze view explores object properties, profiles arrays of records, and charts numeric or categorical fields. Parsing, formatting, searching, importing, copying, saving, and analysis run entirely in the browser. JSON is never sent to or processed by a server.
 
 The current document is stored in browser `localStorage`, so it remains available after refreshing or reopening the app on the same browser. Clearing the source removes it from local storage.
 

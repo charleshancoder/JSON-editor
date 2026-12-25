@@ -1,0 +1,180 @@
+import React, { useCallback, useMemo, useState } from "react";
+import dagre from "@dagrejs/dagre";
+import {
+  Background,
+  Controls,
+  Handle,
+  MarkerType,
+  Position,
+  ReactFlow,
+} from "@xyflow/react";
+import { getVisibleJsonGraph } from "./jsonGraph.js";
+
+const nodeTypes = {
+  object: JsonGraphNode,
+  array: JsonGraphNode,
+  value: JsonGraphNode,
+};
+
+function JsonGraphNode({ data }) {
+  function renderProperties() {
+    return (
+      <div className="json-graph-properties">
+        {data.properties.map((property) => (
+          <div className="json-graph-property" key={property.name}>
+            <span className="json-graph-property-name" title={property.name}>
+              {property.name}
+            </span>
+            <code className={`json-graph-value json-graph-value-${property.type}`}>
+              {property.value}
+            </code>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <article className={`json-graph-node json-graph-${data.kind}`}>
+      {!data.isRoot && (
+        <Handle type="target" position={Position.Top} aria-label="Parent connection" />
+      )}
+      <Handle type="source" position={Position.Bottom} aria-label="Child connection" />
+      <div className="json-graph-node-heading">
+        <strong title={data.pathLabel}>{data.label}</strong>
+        <span>{data.kind}</span>
+      </div>
+      <code className="json-graph-path" title={data.pathLabel}>
+        {data.pathLabel}
+      </code>
+      {data.kind === "array" ? (
+        data.itemCount === 0 ? (
+          <p className="json-graph-empty">No items</p>
+        ) : (
+          <>
+            <button
+              className="json-graph-array-toggle nodrag nopan"
+              type="button"
+              aria-expanded={data.isExpanded}
+              aria-label={
+                data.isExpanded
+                  ? "Collapse array items"
+                  : `Expand ${data.itemCount} array items`
+              }
+              onClick={data.onToggle}
+            >
+              {data.isExpanded
+                ? "Collapse items"
+                : `Expand ${data.itemCount} ${
+                    data.itemCount === 1 ? "item" : "items"
+                  }`}
+            </button>
+            {data.isExpanded && data.properties.length > 0 && renderProperties()}
+            {data.isExpanded && data.childCount > 0 && (
+              <p className="json-graph-empty">Child nodes connected below</p>
+            )}
+          </>
+        )
+      ) : data.properties.length > 0 ? (
+        renderProperties()
+      ) : data.isEmpty ? (
+        <p className="json-graph-empty">
+          No properties
+        </p>
+      ) : (
+        <p className="json-graph-empty">Child nodes connected below</p>
+      )}
+    </article>
+  );
+}
+
+function layoutJsonGraph(value, expandedArrayIds, onToggleArray) {
+  const { nodes, edges } = getVisibleJsonGraph(value, expandedArrayIds);
+  const graph = new dagre.graphlib.Graph();
+  graph.setDefaultEdgeLabel(() => ({}));
+  graph.setGraph({
+    rankdir: "TB",
+    nodesep: 44,
+    ranksep: 82,
+    marginx: 28,
+    marginy: 28,
+  });
+
+  for (const node of nodes) {
+    graph.setNode(node.id, { width: node.width, height: node.height });
+  }
+  for (const edge of edges) {
+    graph.setEdge(edge.source, edge.target);
+  }
+  dagre.layout(graph);
+
+  return {
+    nodes: nodes.map((node) => {
+      const { x, y } = graph.node(node.id);
+      return {
+        ...node,
+        position: { x: x - node.width / 2, y: y - node.height / 2 },
+        style: { width: node.width, height: node.height },
+        data:
+          node.type === "array"
+            ? { ...node.data, onToggle: () => onToggleArray(node.id) }
+            : node.data,
+      };
+    }),
+    edges: edges.map((edge) => ({
+      ...edge,
+      markerEnd: { type: MarkerType.ArrowClosed, color: "#aaa99f" },
+      labelStyle: { fill: "#696960", fontSize: 10 },
+      labelBgStyle: { fill: "#f8f7f2", fillOpacity: 0.95 },
+      labelBgPadding: [4, 3],
+    })),
+  };
+}
+
+export default function JsonGraph({ value }) {
+  const [expandedArrayIds, setExpandedArrayIds] = useState(() => new Set());
+  const toggleArray = useCallback((id) => {
+    setExpandedArrayIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }, []);
+  const graph = useMemo(
+    () => layoutJsonGraph(value, expandedArrayIds, toggleArray),
+    [value, expandedArrayIds, toggleArray],
+  );
+
+  return (
+    <section className="json-graph-panel" aria-label="JSON object graph">
+      <div className="json-graph-toolbar">
+        <span>
+          {graph.nodes.length} {graph.nodes.length === 1 ? "node" : "nodes"}
+        </span>
+        <span>Drag to pan · scroll to zoom</span>
+      </div>
+      <div className="json-graph-canvas">
+        <ReactFlow
+          nodes={graph.nodes}
+          edges={graph.edges}
+          nodeTypes={nodeTypes}
+          nodesDraggable={false}
+          nodesConnectable={false}
+          elementsSelectable={false}
+          fitView
+          fitViewOptions={{ padding: 24 }}
+          minZoom={0.2}
+          maxZoom={2}
+          aria-label="JSON object graph"
+        >
+          <Background color="#d8d7ce" gap={18} size={1} />
+          <Controls position="bottom-right" showInteractive={false} />
+        </ReactFlow>
+      </div>
+    </section>
+  );
+}

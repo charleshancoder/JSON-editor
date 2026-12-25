@@ -1,4 +1,4 @@
-function describePath(path) {
+export function describeJsonPath(path) {
   return path.reduce((label, segment) => {
     if (typeof segment === "number") return `${label}[${segment}]`;
     return /^[A-Za-z_$][\w$]*$/.test(segment)
@@ -20,7 +20,7 @@ export function discoverRecordArrays(value) {
         datasets.push({
           path,
           pathKey: JSON.stringify(path),
-          label: describePath(path),
+          label: describeJsonPath(path),
           records: current,
         });
       }
@@ -75,7 +75,7 @@ export function discoverJsonObjects(value) {
     objects.push({
       path,
       pathKey: JSON.stringify(path),
-      label: describePath(path),
+      label: describeJsonPath(path),
       value: current,
     });
     for (const [key, child] of Object.entries(current)) {

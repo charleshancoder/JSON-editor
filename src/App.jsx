@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import DatasetAnalysis from "./DatasetAnalysis.jsx";
 import JsonTree from "./JsonTree.jsx";
 import { formatJson, getSourceOffset, parseJson } from "./json.js";
@@ -18,6 +18,7 @@ const starterJson = `{
   ]
 }`;
 const savedSourceKey = "json-editor.source";
+const JsonGraph = lazy(() => import("./JsonGraph.jsx"));
 
 function getInitialSource() {
   try {
@@ -177,9 +178,9 @@ export default function App() {
         <div className="workspace-heading">
           <div>
             <p className="heading-index">BROWSER JSON WORKSPACE</p>
-            <h1 id="page-title">Read it two ways.</h1>
+            <h1 id="page-title">Read it three ways.</h1>
             <p className="heading-description">
-              Edit the source. Follow the shape.
+              Edit the source. Explore the structure.
             </p>
           </div>
           <div className="workspace-status">
@@ -341,11 +342,11 @@ export default function App() {
             <span className="rail-marker" />
           </div>
 
-          <section className="tree-column" aria-label="JSON tree view">
+          <section className="tree-column" aria-label="JSON inspection views">
             <div className="view-heading tree-heading" aria-hidden="true">
               <span className="view-number">02</span>
               <span>Inspect</span>
-              <span className="view-detail">TREE + ANALYSIS</span>
+              <span className="view-detail">TREE · GRAPH · ANALYSIS</span>
             </div>
             <div className="analysis-tabs" role="group" aria-label="Inspect data">
               <button
@@ -370,6 +371,15 @@ export default function App() {
                     {objects.length}
                   </span>
                 )}
+              </button>
+              <button
+                id="graph-tab"
+                className="analysis-tab"
+                type="button"
+                aria-pressed={activeDataView === "graph"}
+                onClick={() => setActiveDataView("graph")}
+              >
+                Graph
               </button>
             </div>
             <div
@@ -477,13 +487,13 @@ export default function App() {
                     />
                   )}
                 </>
-              ) : parsed.error ? (
+              ) : activeDataView === "analysis" && parsed.error ? (
                 <div className="analysis-empty-state">
                   <span className="empty-mark" aria-hidden="true">!</span>
                   <h2>Analysis paused</h2>
                   <p>Fix the JSON source to analyze its data.</p>
                 </div>
-              ) : selectedDataset || selectedObject ? (
+              ) : activeDataView === "analysis" && (selectedDataset || selectedObject) ? (
                 <DatasetAnalysis
                   datasets={datasets}
                   selectedDataset={selectedDataset}
@@ -492,7 +502,7 @@ export default function App() {
                   selectedObject={selectedObject}
                   onSelectObject={setSelectedObjectKey}
                 />
-              ) : (
+              ) : activeDataView === "analysis" ? (
                 <div className="analysis-empty-state">
                   <span className="analysis-empty-mark" aria-hidden="true">∑</span>
                   <h2>No objects found</h2>
@@ -500,6 +510,22 @@ export default function App() {
                     This JSON contains no objects to inspect or record arrays to profile.
                   </p>
                 </div>
+              ) : parsed.error ? (
+                <div className="tree-empty">
+                  <span className="empty-mark" aria-hidden="true">!</span>
+                  <p>Graph view is paused.</p>
+                  <span>Fix the source to see its structure.</span>
+                </div>
+              ) : (
+                <Suspense
+                  fallback={
+                    <div className="tree-empty" role="status">
+                      <p>Loading graph visualization…</p>
+                    </div>
+                  }
+                >
+                  <JsonGraph value={parsed.value} />
+                </Suspense>
               )}
             </div>
           </section>
