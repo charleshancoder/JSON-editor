@@ -102,8 +102,26 @@ export function createJsonGraph(value) {
   return { nodes, edges };
 }
 
-export function getVisibleJsonGraph(value, expandedArrayIds = new Set()) {
-  const graph = createJsonGraph(value);
+function hasMatchingProperty(properties, term) {
+  return properties.some(
+    (property) =>
+      property.name.toLowerCase().includes(term) ||
+      String(property.value).toLowerCase().includes(term),
+  );
+}
+
+function doesGraphNodeMatch(data, term) {
+  if (data.label.toLowerCase().includes(term)) {
+    return true;
+  }
+
+  const visibleProperties =
+    data.kind === "array" && !data.isExpanded ? [] : data.properties;
+
+  return hasMatchingProperty(visibleProperties, term);
+}
+
+function getHiddenNodeIds(graph, expandedArrayIds) {
   const childrenByNode = new Map();
   const hiddenNodeIds = new Set();
 
@@ -127,6 +145,13 @@ export function getVisibleJsonGraph(value, expandedArrayIds = new Set()) {
     }
   }
 
+  return hiddenNodeIds;
+}
+
+export function getVisibleJsonGraph(value, expandedArrayIds = new Set()) {
+  const graph = createJsonGraph(value);
+  const hiddenNodeIds = getHiddenNodeIds(graph, expandedArrayIds);
+
   const nodes = graph.nodes
     .filter((node) => !hiddenNodeIds.has(node.id))
     .map((node) => {
@@ -147,4 +172,50 @@ export function getVisibleJsonGraph(value, expandedArrayIds = new Set()) {
   );
 
   return { nodes, edges };
+}
+
+export function findMatchingGraphNodeIds(nodes, query) {
+  const term = query.trim().toLowerCase();
+  if (!term) return new Set();
+
+  const matches = new Set();
+  for (const node of nodes) {
+    if (doesGraphNodeMatch(node.data, term)) {
+      matches.add(node.id);
+    }
+  }
+  return matches;
+}
+
+export function getHiddenGraphMatchCount(
+  value,
+  expandedArrayIds = new Set(),
+  query = "",
+) {
+  const term = query.trim().toLowerCase();
+  if (!term) return 0;
+
+  const graph = createJsonGraph(value);
+  const hiddenNodeIds = getHiddenNodeIds(graph, expandedArrayIds);
+  let count = 0;
+
+  for (const node of graph.nodes) {
+    if (hiddenNodeIds.has(node.id)) {
+      if (doesGraphNodeMatch({ ...node.data, isExpanded: true }, term)) {
+        count += 1;
+      }
+      continue;
+    }
+
+    if (
+      node.type === "array" &&
+      !expandedArrayIds.has(node.id) &&
+      !doesGraphNodeMatch({ ...node.data, isExpanded: false }, term) &&
+      hasMatchingProperty(node.data.properties, term)
+    ) {
+      count += 1;
+    }
+  }
+
+  return count;
 }

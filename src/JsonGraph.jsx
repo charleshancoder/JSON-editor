@@ -8,13 +8,49 @@ import {
   Position,
   ReactFlow,
 } from "@xyflow/react";
-import { getVisibleJsonGraph } from "./jsonGraph.js";
+import {
+  findMatchingGraphNodeIds,
+  getHiddenGraphMatchCount,
+  getVisibleJsonGraph,
+} from "./jsonGraph.js";
 
 const nodeTypes = {
   object: JsonGraphNode,
   array: JsonGraphNode,
   value: JsonGraphNode,
 };
+
+function HighlightedText({ text, query }) {
+  if (!query) return text;
+
+  const term = query.toLowerCase();
+  const haystack = text.toLowerCase();
+  const parts = [];
+  let cursor = 0;
+  let matchIndex = haystack.indexOf(term, cursor);
+
+  if (matchIndex === -1) return text;
+
+  while (matchIndex !== -1) {
+    if (matchIndex > cursor) {
+      parts.push(text.slice(cursor, matchIndex));
+    }
+    const end = matchIndex + term.length;
+    parts.push(
+      <mark className="graph-match" key={matchIndex}>
+        {text.slice(matchIndex, end)}
+      </mark>,
+    );
+    cursor = end;
+    matchIndex = haystack.indexOf(term, cursor);
+  }
+
+  if (cursor < text.length) {
+    parts.push(text.slice(cursor));
+  }
+
+  return parts;
+}
 
 function JsonGraphNode({ data }) {
   function renderProperties() {
@@ -27,10 +63,10 @@ function JsonGraphNode({ data }) {
         {data.properties.map((property) => (
           <div className="json-graph-property" key={property.name}>
             <span className="json-graph-property-name" title={property.name}>
-              {property.name}
+              <HighlightedText text={property.name} query={data.searchQuery} />
             </span>
             <code className={`json-graph-value json-graph-value-${property.type}`}>
-              {property.value}
+              <HighlightedText text={property.value} query={data.searchQuery} />
             </code>
           </div>
         ))}
@@ -38,14 +74,25 @@ function JsonGraphNode({ data }) {
     );
   }
 
+  const nodeClassName = [
+    "json-graph-node",
+    `json-graph-${data.kind}`,
+    data.isMatch ? "is-match" : "",
+    data.isDimmed ? "is-dimmed" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <article className={`json-graph-node json-graph-${data.kind}`}>
+    <article className={nodeClassName}>
       {!data.isRoot && (
         <Handle type="target" position={Position.Top} aria-label="Parent connection" />
       )}
       <Handle type="source" position={Position.Bottom} aria-label="Child connection" />
       <div className="json-graph-node-heading">
-        <strong title={data.pathLabel}>{data.label}</strong>
+        <strong title={data.pathLabel}>
+          <HighlightedText text={data.label} query={data.searchQuery} />
+        </strong>
         <span>{data.kind}</span>
       </div>
       <code className="json-graph-path" title={data.pathLabel}>
@@ -137,9 +184,12 @@ function layoutJsonGraph(value, expandedArrayIds, onToggleArray) {
 
 export default function JsonGraph({ value }) {
   const [expandedArrayIds, setExpandedArrayIds] = useState(() => new Set());
+  const [searchQuery, setSearchQuery] = useState("");
   const [isFullscreen, setIsFullscreen] = useState(false);
   const fullscreenButtonRef = useRef(null);
   const flowInstanceRef = useRef(null);
+  const trimmedSearch = searchQuery.trim();
+  const isSearchActive = trimmedSearch.length > 0;
   const toggleArray = useCallback((id) => {
     setExpandedArrayIds((current) => {
       const next = new Set(current);
@@ -155,7 +205,7 @@ export default function JsonGraph({ value }) {
     if (!isFullscreen) return undefined;
 
     function exitFullscreen(event) {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || event.defaultPrevented) return;
       event.preventDefault();
       setIsFullscreen(false);
       fullscreenButtonRef.current?.focus();
@@ -175,6 +225,48 @@ export default function JsonGraph({ value }) {
     () => layoutJsonGraph(value, expandedArrayIds, toggleArray),
     [value, expandedArrayIds, toggleArray],
   );
+  const matchingNodeIds = useMemo(
+    () => findMatchingGraphNodeIds(graph.nodes, trimmedSearch),
+    [graph.nodes, trimmedSearch],
+  );
+  const hiddenMatchCount = useMemo(
+    () => getHiddenGraphMatchCount(value, expandedArrayIds, trimmedSearch),
+    [value, expandedArrayIds, trimmedSearch],
+  );
+  const displayNodes = useMemo(
+    () =>
+      graph.nodes.map((node) => {
+        const isMatch = isSearchActive && matchingNodeIds.has(node.id);
+        const isDimmed = isSearchActive && !isMatch;
+        return {
+          ...node,
+          data: {
+            ...node.data,
+            searchQuery: isMatch ? trimmedSearch : "",
+            isMatch,
+            isDimmed,
+          },
+        };
+      }),
+    [graph.nodes, matchingNodeIds, trimmedSearch, isSearchActive],
+  );
+  const displayEdges = useMemo(() => {
+    if (!isSearchActive) return graph.edges;
+
+    return graph.edges.map((edge) => {
+      const connectsMatches =
+        matchingNodeIds.has(edge.source) && matchingNodeIds.has(edge.target);
+      if (connectsMatches) return edge;
+
+      return {
+        ...edge,
+        style: { stroke: "#d0cfc7", opacity: 0.45 },
+        markerEnd: { type: MarkerType.ArrowClosed, color: "#d0cfc7" },
+        labelStyle: { fill: "#a2a199", fontSize: 10 },
+        labelBgStyle: { fill: "#f4f3ed", fillOpacity: 0.7 },
+      };
+    });
+  }, [graph.edges, matchingNodeIds, isSearchActive]);
 
   return (
     <section
@@ -199,10 +291,48 @@ export default function JsonGraph({ value }) {
           </button>
         </div>
       </div>
+      <div className="json-graph-search" role="search" aria-label="Search JSON graph">
+        <label className="visually-hidden" htmlFor="graph-search-input">
+          Search graph nodes
+        </label>
+        <input
+          id="graph-search-input"
+          className="tree-search-input"
+          type="text"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && searchQuery) {
+              event.preventDefault();
+              setSearchQuery("");
+            }
+          }}
+          placeholder="Search node keys and values"
+          autoComplete="off"
+        />
+        {searchQuery && (
+          <button
+            className="search-button"
+            type="button"
+            onClick={() => setSearchQuery("")}
+            aria-label="Clear graph search"
+            title="Clear search"
+          >
+            Clear
+          </button>
+        )}
+        {isSearchActive && (
+          <span className="search-count" role="status" aria-live="polite">
+            {matchingNodeIds.size}{" "}
+            {matchingNodeIds.size === 1 ? "match" : "matches"}
+            {hiddenMatchCount > 0 ? ` · ${hiddenMatchCount} in collapsed` : ""}
+          </span>
+        )}
+      </div>
       <div className="json-graph-canvas">
         <ReactFlow
-          nodes={graph.nodes}
-          edges={graph.edges}
+          nodes={displayNodes}
+          edges={displayEdges}
           nodeTypes={nodeTypes}
           nodesDraggable={false}
           nodesConnectable={false}

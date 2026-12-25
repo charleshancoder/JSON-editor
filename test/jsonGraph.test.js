@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   createJsonGraph,
+  findMatchingGraphNodeIds,
+  getHiddenGraphMatchCount,
   getVisibleJsonGraph,
 } from "../src/jsonGraph.js";
 
@@ -96,4 +98,63 @@ test("hides array descendants by default and reveals them when expanded", () => 
     "[0]",
     "[1]",
   ]);
+});
+
+test("matches graph nodes case-insensitively by label, key, or displayed value", () => {
+  const value = {
+    project: "Northstar",
+    active: true,
+    settings: {
+      theme: "light",
+      refreshSeconds: 30,
+    },
+    members: [{ name: "Avery", role: "editor" }],
+  };
+  const { nodes } = getVisibleJsonGraph(value);
+
+  assert.deepEqual([...findMatchingGraphNodeIds(nodes, "")], []);
+  assert.deepEqual([...findMatchingGraphNodeIds(nodes, "   ")], []);
+  assert.deepEqual([...findMatchingGraphNodeIds(nodes, "north")], ["json:[]"]);
+  assert.deepEqual([...findMatchingGraphNodeIds(nodes, "30")], [
+    'json:["settings"]',
+  ]);
+  assert.deepEqual([...findMatchingGraphNodeIds(nodes, "true")], ["json:[]"]);
+  assert.deepEqual([...findMatchingGraphNodeIds(nodes, "settings")], [
+    'json:["settings"]',
+  ]);
+  assert.deepEqual([...findMatchingGraphNodeIds(nodes, "THEME")], [
+    'json:["settings"]',
+  ]);
+  assert.deepEqual([...findMatchingGraphNodeIds(nodes, "avery")], []);
+});
+
+test("does not match hidden primitive items inside collapsed arrays and counts hidden matches", () => {
+  const value = {
+    tags: ["alpha", "beta"],
+    members: [{ name: "Avery", role: "editor" }],
+  };
+  const collapsed = getVisibleJsonGraph(value);
+  const tagsId = 'json:["tags"]';
+  const membersId = 'json:["members"]';
+
+  assert.deepEqual([...findMatchingGraphNodeIds(collapsed.nodes, "alpha")], []);
+  assert.equal(getHiddenGraphMatchCount(value, new Set(), "alpha"), 1);
+  assert.equal(getHiddenGraphMatchCount(value, new Set(), "avery"), 1);
+  assert.equal(getHiddenGraphMatchCount(value, new Set(), "tags"), 0);
+
+  const expanded = getVisibleJsonGraph(value, new Set([tagsId, membersId]));
+  assert.deepEqual([...findMatchingGraphNodeIds(expanded.nodes, "alpha")], [
+    tagsId,
+  ]);
+  assert.deepEqual([...findMatchingGraphNodeIds(expanded.nodes, "avery")], [
+    'json:["members",0]',
+  ]);
+  assert.equal(
+    getHiddenGraphMatchCount(value, new Set([tagsId, membersId]), "alpha"),
+    0,
+  );
+  assert.equal(
+    getHiddenGraphMatchCount(value, new Set([tagsId, membersId]), "avery"),
+    0,
+  );
 });

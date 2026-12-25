@@ -541,6 +541,14 @@ h1 {
   min-height: 0;
 }
 
+.json-graph-search {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
 .json-graph-canvas {
   width: 100%;
   height: min(64vh, 620px);
@@ -562,6 +570,27 @@ h1 {
   color: var(--ink);
   box-shadow: 0 2px 6px #24252112;
   font-family: var(--mono);
+  transition: opacity 150ms ease, filter 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+
+.json-graph-node.is-match {
+  border-color: #8a8980;
+  box-shadow: 0 3px 10px #2425211f;
+}
+
+.json-graph-node.is-dimmed {
+  border-color: #d6d5cc;
+  border-top-color: #b7b6ad;
+  background: #efeee8;
+  box-shadow: none;
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+
+.graph-match {
+  padding: 0 1px;
+  background: var(--accent-wash);
+  color: #8a2e22;
 }
 
 .json-graph-object {
