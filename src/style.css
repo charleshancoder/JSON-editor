@@ -647,18 +647,26 @@ h1 {
 }
 
 .json-graph-canvas .react-flow__controls {
-  border: 1px solid var(--rule);
+  border: 1px solid var(--ink);
   box-shadow: none;
 }
 
 .json-graph-canvas .react-flow__controls-button {
-  border-color: var(--soft-rule);
-  background: var(--paper);
-  fill: var(--ink);
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  fill: var(--paper);
 }
 
 .json-graph-canvas .react-flow__controls-button:hover {
-  background: #e8e7df;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--paper);
+  fill: var(--paper);
+}
+
+.json-graph-canvas .react-flow__controls-button:focus-visible {
+  outline-color: var(--paper);
 }
 
 .analysis-subviews {
