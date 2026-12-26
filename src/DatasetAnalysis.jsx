@@ -196,9 +196,36 @@ function RecordAnalysis({ datasets, selectedDataset, onSelectDataset }) {
                 {summary.fields.map((field) => (
                   <tr key={field.name}>
                     <th scope="row">{field.name}</th>
-                    <td>{field.type}</td>
+                    <td>
+                      <span className="analysis-inline-meta">
+                        <span>{field.type}</span>
+                        {field.arrayNullCount > 0 && (
+                          <span
+                            className="analysis-null-badge"
+                            title={`Contains ${field.arrayNullCount} null ${
+                              field.arrayNullCount === 1 ? "item" : "items"
+                            } inside array values`}
+                          >
+                            {field.arrayNullCount} null
+                          </span>
+                        )}
+                      </span>
+                    </td>
                     <td>{field.missingCount}</td>
-                    <td>{field.nullCount}</td>
+                    <td>
+                      {field.nullCount > 0 ? (
+                        <span
+                          className="analysis-null-badge"
+                          title={`${field.nullCount} null ${
+                            field.nullCount === 1 ? "value" : "values"
+                          }`}
+                        >
+                          {field.nullCount}
+                        </span>
+                      ) : (
+                        field.nullCount
+                      )}
+                    </td>
                     <td>{field.distinctCount}</td>
                     <td>
                       {field.numericStats
@@ -314,7 +341,19 @@ function ObjectAnalysis({ objects, selectedObject, onSelectObject }) {
                     <th scope="row">{property.name}</th>
                     <td>{property.type}</td>
                     <td>
-                      <code>{property.exampleValue}</code>
+                      <span className="analysis-inline-meta">
+                        <code>{property.exampleValue}</code>
+                        {property.nullCount > 0 && (
+                          <span
+                            className="analysis-null-badge"
+                            title={`Contains ${property.nullCount} null ${
+                              property.nullCount === 1 ? "item" : "items"
+                            }`}
+                          >
+                            {property.nullCount} null
+                          </span>
+                        )}
+                      </span>
                     </td>
                   </tr>
                 ))}

@@ -10,6 +10,7 @@ import {
 } from "@xyflow/react";
 import {
   findMatchingGraphNodeIds,
+  getExpandableArrayIds,
   getHiddenGraphMatchCount,
   getVisibleJsonGraph,
 } from "./jsonGraph.js";
@@ -19,6 +20,82 @@ const nodeTypes = {
   array: JsonGraphNode,
   value: JsonGraphNode,
 };
+
+function ExpandAllIcon() {
+  return (
+    <svg
+      className="json-graph-toolbar-icon"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4.5 6.25 8 2.75l3.5 3.5" />
+      <path d="M4.5 9.75 8 13.25l3.5-3.5" />
+    </svg>
+  );
+}
+
+function CollapseAllIcon() {
+  return (
+    <svg
+      className="json-graph-toolbar-icon"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4.5 2.75 8 6.25l3.5-3.5" />
+      <path d="M4.5 13.25 8 9.75l3.5 3.5" />
+    </svg>
+  );
+}
+
+function FullscreenIcon() {
+  return (
+    <svg
+      className="json-graph-toolbar-icon"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2.5 6V2.5H6" />
+      <path d="M10 2.5h3.5V6" />
+      <path d="M13.5 10v3.5H10" />
+      <path d="M6 13.5H2.5V10" />
+    </svg>
+  );
+}
+
+function ExitFullscreenIcon() {
+  return (
+    <svg
+      className="json-graph-toolbar-icon"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 2.5V6H2.5" />
+      <path d="M10 2.5V6h3.5" />
+      <path d="M10 13.5V10h3.5" />
+      <path d="M6 13.5V10H2.5" />
+    </svg>
+  );
+}
 
 function HighlightedText({ text, query }) {
   if (!query) return text;
@@ -93,7 +170,19 @@ function JsonGraphNode({ data }) {
         <strong title={data.pathLabel}>
           <HighlightedText text={data.label} query={data.searchQuery} />
         </strong>
-        <span>{data.kind}</span>
+        <div className="json-graph-node-heading-meta">
+          {data.kind === "array" && data.nullCount > 0 && (
+            <span
+              className="json-graph-null-badge"
+              title={`Contains ${data.nullCount} null ${
+                data.nullCount === 1 ? "item" : "items"
+              }`}
+            >
+              {data.nullCount} null
+            </span>
+          )}
+          <span className="json-graph-node-kind">{data.kind}</span>
+        </div>
       </div>
       <code className="json-graph-path" title={data.pathLabel}>
         {data.pathLabel}
@@ -188,8 +277,16 @@ export default function JsonGraph({ value }) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const fullscreenButtonRef = useRef(null);
   const flowInstanceRef = useRef(null);
+  const pendingFitViewRef = useRef(false);
   const trimmedSearch = searchQuery.trim();
   const isSearchActive = trimmedSearch.length > 0;
+  const expandableArrayIds = useMemo(
+    () => getExpandableArrayIds(value),
+    [value],
+  );
+  const allArraysExpanded =
+    expandableArrayIds.length > 0 &&
+    expandableArrayIds.every((id) => expandedArrayIds.has(id));
   const toggleArray = useCallback((id) => {
     setExpandedArrayIds((current) => {
       const next = new Set(current);
@@ -201,6 +298,12 @@ export default function JsonGraph({ value }) {
       return next;
     });
   }, []);
+  const toggleAllArrays = useCallback(() => {
+    pendingFitViewRef.current = true;
+    setExpandedArrayIds(
+      allArraysExpanded ? new Set() : new Set(expandableArrayIds),
+    );
+  }, [allArraysExpanded, expandableArrayIds]);
   useEffect(() => {
     if (!isFullscreen) return undefined;
 
@@ -225,6 +328,14 @@ export default function JsonGraph({ value }) {
     () => layoutJsonGraph(value, expandedArrayIds, toggleArray),
     [value, expandedArrayIds, toggleArray],
   );
+  useEffect(() => {
+    if (!pendingFitViewRef.current || !flowInstanceRef.current) return undefined;
+    pendingFitViewRef.current = false;
+    const frame = window.requestAnimationFrame(() => {
+      flowInstanceRef.current?.fitView({ padding: 0.12 });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [graph]);
   const matchingNodeIds = useMemo(
     () => findMatchingGraphNodeIds(graph.nodes, trimmedSearch),
     [graph.nodes, trimmedSearch],
@@ -280,14 +391,26 @@ export default function JsonGraph({ value }) {
         <div className="json-graph-toolbar-actions">
           <span>Drag to pan · scroll to zoom</span>
           <button
+            className="json-graph-toolbar-button"
+            type="button"
+            disabled={expandableArrayIds.length === 0}
+            aria-pressed={allArraysExpanded}
+            aria-label={allArraysExpanded ? "Collapse all arrays" : "Expand all arrays"}
+            title={allArraysExpanded ? "Collapse all arrays" : "Expand all arrays"}
+            onClick={toggleAllArrays}
+          >
+            {allArraysExpanded ? <CollapseAllIcon /> : <ExpandAllIcon />}
+          </button>
+          <button
             ref={fullscreenButtonRef}
             className="json-graph-fullscreen-button"
             type="button"
             aria-pressed={isFullscreen}
             aria-label={isFullscreen ? "Exit full screen graph" : "Show graph full screen"}
+            title={isFullscreen ? "Exit full screen" : "Full screen"}
             onClick={() => setIsFullscreen((current) => !current)}
           >
-            {isFullscreen ? "Exit full screen" : "Full screen"}
+            {isFullscreen ? <ExitFullscreenIcon /> : <FullscreenIcon />}
           </button>
         </div>
       </div>

@@ -59,6 +59,8 @@ export function createJsonGraph(value) {
       properties.push(createValueEntry("value", current));
     }
 
+    const nullCount =
+      kind === "array" ? current.filter((item) => item === null).length : 0;
     const height =
       nodeBaseHeight +
       (kind === "array" && current.length > 0 ? arrayToggleHeight : 0) +
@@ -75,6 +77,7 @@ export function createJsonGraph(value) {
         pathLabel: describeJsonPath(path),
         properties,
         itemCount: kind === "array" ? current.length : 0,
+        nullCount,
         childCount: children.length,
         isEmpty: kind !== "value" && properties.length === 0 && children.length === 0,
         isRoot: parentId === null,
@@ -146,6 +149,13 @@ function getHiddenNodeIds(graph, expandedArrayIds) {
   }
 
   return hiddenNodeIds;
+}
+
+export function getExpandableArrayIds(value) {
+  const { nodes } = createJsonGraph(value);
+  return nodes
+    .filter((node) => node.type === "array" && node.data.itemCount > 0)
+    .map((node) => node.id);
 }
 
 export function getVisibleJsonGraph(value, expandedArrayIds = new Set()) {

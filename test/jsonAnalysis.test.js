@@ -30,12 +30,12 @@ test("describes object properties with types and concise example values", () => 
       empty: {},
     }),
     [
-      { name: "name", type: "string", exampleValue: '"Casey"' },
-      { name: "enabled", type: "boolean", exampleValue: "true" },
-      { name: "optional", type: "null", exampleValue: "null" },
-      { name: "tags", type: "array", exampleValue: "Array (2 items)" },
-      { name: "profile", type: "object", exampleValue: "Object (1 property)" },
-      { name: "empty", type: "object", exampleValue: "{}" },
+      { name: "name", type: "string", exampleValue: '"Casey"', nullCount: 0 },
+      { name: "enabled", type: "boolean", exampleValue: "true", nullCount: 0 },
+      { name: "optional", type: "null", exampleValue: "null", nullCount: 0 },
+      { name: "tags", type: "array", exampleValue: "Array (2 items)", nullCount: 0 },
+      { name: "profile", type: "object", exampleValue: "Object (1 property)", nullCount: 0 },
+      { name: "empty", type: "object", exampleValue: "{}", nullCount: 0 },
     ],
   );
 });
@@ -88,6 +88,7 @@ test("summarizes missing, null, distinct, mixed, and numeric field values", () =
       typeCounts: { number: 3 },
       missingCount: 0,
       nullCount: 0,
+      arrayNullCount: 0,
       distinctCount: 3,
       numericStats: { min: 2, max: 6, average: 4, count: 3 },
     },
@@ -97,6 +98,7 @@ test("summarizes missing, null, distinct, mixed, and numeric field values", () =
       typeCounts: { string: 2 },
       missingCount: 0,
       nullCount: 1,
+      arrayNullCount: 0,
       distinctCount: 1,
       numericStats: null,
     },
@@ -106,6 +108,7 @@ test("summarizes missing, null, distinct, mixed, and numeric field values", () =
       typeCounts: { string: 1 },
       missingCount: 1,
       nullCount: 1,
+      arrayNullCount: 0,
       distinctCount: 1,
       numericStats: null,
     },
@@ -115,6 +118,7 @@ test("summarizes missing, null, distinct, mixed, and numeric field values", () =
       typeCounts: { boolean: 1 },
       missingCount: 2,
       nullCount: 0,
+      arrayNullCount: 0,
       distinctCount: 1,
       numericStats: null,
     },
@@ -127,4 +131,24 @@ test("labels fields with multiple observed types as mixed", () => {
   assert.equal(field.type, "mixed");
   assert.deepEqual(field.typeCounts, { number: 1, string: 1 });
   assert.equal(field.numericStats, null);
+});
+
+test("counts direct null items inside array properties and record fields", () => {
+  const [mixedArray] = describeObjectProperties({
+    items: [null, "a", null, { nested: null }],
+  });
+  assert.equal(mixedArray.nullCount, 2);
+
+  const [nestedOnly] = describeObjectProperties({
+    items: [{ nested: null }],
+  });
+  assert.equal(nestedOnly.nullCount, 0);
+
+  const [recordField] = summarizeRecords([
+    { tags: ["a", null] },
+    { tags: [null, null] },
+    { tags: null },
+  ]).fields;
+  assert.equal(recordField.nullCount, 1);
+  assert.equal(recordField.arrayNullCount, 3);
 });

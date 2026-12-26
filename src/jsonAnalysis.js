@@ -87,12 +87,19 @@ export function discoverJsonObjects(value) {
   return objects;
 }
 
+function countNullItems(value) {
+  return Array.isArray(value)
+    ? value.filter((item) => item === null).length
+    : 0;
+}
+
 export function describeObjectProperties(value) {
   if (!isRecord(value)) return [];
   return Object.entries(value).map(([name, propertyValue]) => ({
     name,
     type: getValueType(propertyValue),
     exampleValue: formatExampleValue(propertyValue),
+    nullCount: countNullItems(propertyValue),
   }));
 }
 
@@ -107,6 +114,7 @@ export function summarizeRecords(records) {
     const distinctValues = new Set();
     let missingCount = 0;
     let nullCount = 0;
+    let arrayNullCount = 0;
     let numericCount = 0;
     let numericMin = Infinity;
     let numericMax = -Infinity;
@@ -124,6 +132,7 @@ export function summarizeRecords(records) {
         continue;
       }
 
+      arrayNullCount += countNullItems(value);
       const type = getValueType(value);
       typeCounts[type] = (typeCounts[type] ?? 0) + 1;
       distinctValues.add(JSON.stringify(value));
@@ -153,6 +162,7 @@ export function summarizeRecords(records) {
       typeCounts,
       missingCount,
       nullCount,
+      arrayNullCount,
       distinctCount: distinctValues.size,
       numericStats,
     };

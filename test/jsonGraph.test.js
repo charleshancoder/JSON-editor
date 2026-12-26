@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   createJsonGraph,
   findMatchingGraphNodeIds,
+  getExpandableArrayIds,
   getHiddenGraphMatchCount,
   getVisibleJsonGraph,
 } from "../src/jsonGraph.js";
@@ -59,8 +60,29 @@ test("represents arrays as nodes and keeps primitive items inline", () => {
     { name: "[0]", type: "number", value: "1" },
     { name: "[1]", type: "null", value: "null" },
   ]);
+  assert.equal(nodes[1].data.nullCount, 1);
+  assert.equal(nodes[0].data.nullCount, 0);
   assert.deepEqual(edges.map(({ label }) => label), ["items", "[2]", "[3]"]);
   assert.equal(nodes[3].data.isEmpty, true);
+  assert.equal(nodes[3].data.nullCount, 0);
+});
+
+test("counts direct null items in arrays for collapsed and expanded views", () => {
+  const value = {
+    mixed: [null, "ok", null, { nested: null }],
+    nestedOnly: [{ value: null }],
+  };
+
+  const collapsed = getVisibleJsonGraph(value);
+  const mixed = collapsed.nodes.find(({ id }) => id === 'json:["mixed"]');
+  const nestedOnly = collapsed.nodes.find(({ id }) => id === 'json:["nestedOnly"]');
+
+  assert.equal(mixed.data.nullCount, 2);
+  assert.equal(nestedOnly.data.nullCount, 0);
+
+  const expanded = getVisibleJsonGraph(value, new Set(['json:["mixed"]']));
+  const expandedMixed = expanded.nodes.find(({ id }) => id === 'json:["mixed"]');
+  assert.equal(expandedMixed.data.nullCount, 2);
 });
 
 test("creates a root value node for primitive JSON and empty nodes for collections", () => {
@@ -155,6 +177,39 @@ test("does not match hidden primitive items inside collapsed arrays and counts h
   );
   assert.equal(
     getHiddenGraphMatchCount(value, new Set([tagsId, membersId]), "avery"),
+    0,
+  );
+});
+
+test("collects all non-empty array ids including nested arrays for expand all", () => {
+  const value = {
+    empty: [],
+    tags: ["alpha"],
+    teams: [
+      {
+        name: "Core",
+        members: [{ name: "Avery" }],
+        notes: [],
+      },
+    ],
+  };
+
+  assert.deepEqual(getExpandableArrayIds("hello"), []);
+  assert.deepEqual(getExpandableArrayIds({ a: 1, empty: [] }), []);
+
+  const expandableIds = getExpandableArrayIds(value);
+  assert.deepEqual(expandableIds, [
+    'json:["tags"]',
+    'json:["teams"]',
+    'json:["teams",0,"members"]',
+  ]);
+
+  const fullGraph = createJsonGraph(value);
+  const expanded = getVisibleJsonGraph(value, new Set(expandableIds));
+  assert.equal(expanded.nodes.length, fullGraph.nodes.length);
+  assert.equal(expanded.edges.length, fullGraph.edges.length);
+  assert.equal(
+    getHiddenGraphMatchCount(value, new Set(expandableIds), "avery"),
     0,
   );
 });
