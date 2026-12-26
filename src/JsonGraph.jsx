@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import dagre from "@dagrejs/dagre";
 import {
   Background,
@@ -11,7 +11,6 @@ import {
 import {
   findMatchingGraphNodeIds,
   getExpandableArrayIds,
-  getHiddenGraphMatchCount,
   getVisibleJsonGraph,
 } from "./jsonGraph.js";
 
@@ -218,9 +217,7 @@ function JsonGraphNode({ data }) {
       ) : data.properties.length > 0 ? (
         renderProperties()
       ) : data.isEmpty ? (
-        <p className="json-graph-empty">
-          No properties
-        </p>
+        <p className="json-graph-empty">No properties</p>
       ) : (
         <p className="json-graph-empty">Child nodes connected below</p>
       )}
@@ -271,15 +268,22 @@ function layoutJsonGraph(value, expandedArrayIds, onToggleArray) {
   };
 }
 
-export default function JsonGraph({ value }) {
-  const [expandedArrayIds, setExpandedArrayIds] = useState(() => new Set());
-  const [searchQuery, setSearchQuery] = useState("");
+export default function JsonGraph({
+  value,
+  searchQuery = "",
+  expandedArrayIds,
+  onToggleArray,
+  onToggleAllArrays,
+  layoutKey,
+  documentVersion = 0,
+}) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const fullscreenButtonRef = useRef(null);
   const flowInstanceRef = useRef(null);
   const pendingFitViewRef = useRef(false);
   const trimmedSearch = searchQuery.trim();
   const isSearchActive = trimmedSearch.length > 0;
+
   const expandableArrayIds = useMemo(
     () => getExpandableArrayIds(value),
     [value],
@@ -287,23 +291,7 @@ export default function JsonGraph({ value }) {
   const allArraysExpanded =
     expandableArrayIds.length > 0 &&
     expandableArrayIds.every((id) => expandedArrayIds.has(id));
-  const toggleArray = useCallback((id) => {
-    setExpandedArrayIds((current) => {
-      const next = new Set(current);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
-  }, []);
-  const toggleAllArrays = useCallback(() => {
-    pendingFitViewRef.current = true;
-    setExpandedArrayIds(
-      allArraysExpanded ? new Set() : new Set(expandableArrayIds),
-    );
-  }, [allArraysExpanded, expandableArrayIds]);
+
   useEffect(() => {
     if (!isFullscreen) return undefined;
 
@@ -317,32 +305,37 @@ export default function JsonGraph({ value }) {
     window.addEventListener("keydown", exitFullscreen);
     return () => window.removeEventListener("keydown", exitFullscreen);
   }, [isFullscreen]);
+
   useEffect(() => {
-    if (!isFullscreen || !flowInstanceRef.current) return undefined;
-    const frame = window.requestAnimationFrame(() => {
-      flowInstanceRef.current?.fitView({ padding: 0.12 });
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [isFullscreen]);
+    if (!flowInstanceRef.current) return undefined;
+    const timer = window.setTimeout(() => {
+      flowInstanceRef.current?.fitView({ padding: 0.2 });
+    }, 80);
+    return () => window.clearTimeout(timer);
+  }, [isFullscreen, layoutKey, documentVersion]);
+
   const graph = useMemo(
-    () => layoutJsonGraph(value, expandedArrayIds, toggleArray),
-    [value, expandedArrayIds, toggleArray],
+    () => layoutJsonGraph(value, expandedArrayIds, onToggleArray),
+    [value, expandedArrayIds, onToggleArray],
   );
+
   useEffect(() => {
     if (!pendingFitViewRef.current || !flowInstanceRef.current) return undefined;
     pendingFitViewRef.current = false;
     const frame = window.requestAnimationFrame(() => {
-      flowInstanceRef.current?.fitView({ padding: 0.12 });
+      flowInstanceRef.current?.fitView({ padding: 0.2 });
     });
     return () => window.cancelAnimationFrame(frame);
   }, [graph]);
+
+  function handleToggleAll() {
+    pendingFitViewRef.current = true;
+    onToggleAllArrays(allArraysExpanded ? [] : expandableArrayIds);
+  }
+
   const matchingNodeIds = useMemo(
     () => findMatchingGraphNodeIds(graph.nodes, trimmedSearch),
     [graph.nodes, trimmedSearch],
-  );
-  const hiddenMatchCount = useMemo(
-    () => getHiddenGraphMatchCount(value, expandedArrayIds, trimmedSearch),
-    [value, expandedArrayIds, trimmedSearch],
   );
   const displayNodes = useMemo(
     () =>
@@ -384,12 +377,11 @@ export default function JsonGraph({ value }) {
       className={`json-graph-panel${isFullscreen ? " is-fullscreen" : ""}`}
       aria-label={isFullscreen ? "Fullscreen JSON object graph" : "JSON object graph"}
     >
-      <div className="json-graph-toolbar">
-        <span>
-          {graph.nodes.length} {graph.nodes.length === 1 ? "node" : "nodes"}
-        </span>
-        <div className="json-graph-toolbar-actions">
-          <span>Drag to pan · scroll to zoom</span>
+      <div className="json-graph-canvas">
+        <div className="json-graph-floating-bar" role="toolbar" aria-label="Graph controls">
+          <span className="json-graph-node-count">
+            {graph.nodes.length} {graph.nodes.length === 1 ? "node" : "nodes"}
+          </span>
           <button
             className="json-graph-toolbar-button"
             type="button"
@@ -397,7 +389,7 @@ export default function JsonGraph({ value }) {
             aria-pressed={allArraysExpanded}
             aria-label={allArraysExpanded ? "Collapse all arrays" : "Expand all arrays"}
             title={allArraysExpanded ? "Collapse all arrays" : "Expand all arrays"}
-            onClick={toggleAllArrays}
+            onClick={handleToggleAll}
           >
             {allArraysExpanded ? <CollapseAllIcon /> : <ExpandAllIcon />}
           </button>
@@ -407,52 +399,13 @@ export default function JsonGraph({ value }) {
             type="button"
             aria-pressed={isFullscreen}
             aria-label={isFullscreen ? "Exit full screen graph" : "Show graph full screen"}
-            title={isFullscreen ? "Exit full screen" : "Full screen"}
+            title={isFullscreen ? "Exit full screen (Esc)" : "Full screen"}
             onClick={() => setIsFullscreen((current) => !current)}
           >
             {isFullscreen ? <ExitFullscreenIcon /> : <FullscreenIcon />}
           </button>
         </div>
-      </div>
-      <div className="json-graph-search" role="search" aria-label="Search JSON graph">
-        <label className="visually-hidden" htmlFor="graph-search-input">
-          Search graph nodes
-        </label>
-        <input
-          id="graph-search-input"
-          className="tree-search-input"
-          type="text"
-          value={searchQuery}
-          onChange={(event) => setSearchQuery(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Escape" && searchQuery) {
-              event.preventDefault();
-              setSearchQuery("");
-            }
-          }}
-          placeholder="Search node keys and values"
-          autoComplete="off"
-        />
-        {searchQuery && (
-          <button
-            className="search-button"
-            type="button"
-            onClick={() => setSearchQuery("")}
-            aria-label="Clear graph search"
-            title="Clear search"
-          >
-            Clear
-          </button>
-        )}
-        {isSearchActive && (
-          <span className="search-count" role="status" aria-live="polite">
-            {matchingNodeIds.size}{" "}
-            {matchingNodeIds.size === 1 ? "match" : "matches"}
-            {hiddenMatchCount > 0 ? ` · ${hiddenMatchCount} in collapsed` : ""}
-          </span>
-        )}
-      </div>
-      <div className="json-graph-canvas">
+
         <ReactFlow
           nodes={displayNodes}
           edges={displayEdges}
@@ -461,8 +414,8 @@ export default function JsonGraph({ value }) {
           nodesConnectable={false}
           elementsSelectable={false}
           fitView
-          fitViewOptions={{ padding: 24 }}
-          minZoom={0.2}
+          fitViewOptions={{ padding: 0.2 }}
+          minZoom={0.15}
           maxZoom={2}
           aria-label="JSON object graph"
           onInit={(instance) => {
