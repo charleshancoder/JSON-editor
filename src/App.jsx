@@ -17,7 +17,7 @@ const starterJson = `{
     { "name": "Riley", "role": "viewer" }
   ]
 }`;
-const savedSourceKey = "json-editor.source";
+const savedSourceKey = "json-graph.source";
 const JsonGraph = lazy(() => import("./JsonGraph.jsx"));
 
 function getInitialSource() {
@@ -166,7 +166,7 @@ export default function App() {
           <span className="wordmark-mark" aria-hidden="true">
             {"{}"}
           </span>
-          <span>JSON Editor</span>
+          <span>JSON Graph</span>
         </div>
         <span className="masthead-note">
           <span className="local-only-mark" aria-hidden="true" />

@@ -1,5 +1,5 @@
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  base: process.env.GITHUB_ACTIONS ? "/JSON-editor/" : "/",
+  base: process.env.GITHUB_ACTIONS ? "/JSON-graph/" : "/",
 });
